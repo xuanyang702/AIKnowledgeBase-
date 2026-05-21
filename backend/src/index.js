@@ -3,6 +3,10 @@ const cors = require("cors");
 const bodyParser = require("body-parser");
 const dotenv = require("dotenv");
 const { errorHandler } = require("./middlewares/errorHandler");
+const userRoutes = require("./routes/user.routes");
+const categoryRoutes = require("./routes/category.routes");
+const documentRoutes = require("./routes/document.routes");
+const fragmentRoutes = require("./routes/fragment.routes");
 
 dotenv.config();
 
@@ -30,6 +34,18 @@ app.get("/health", (req, res) => {
   });
 });
 
+// 挂载用户业务接口
+app.use("/api/users", userRoutes);
+
+// 挂载分类业务接口
+app.use("/api/categories", categoryRoutes);
+
+// 挂载文档业务接口
+app.use("/api/documents", documentRoutes);
+
+// 挂载知识片段业务接口
+app.use("/api/fragments", fragmentRoutes);
+
 // 处理未匹配路由，统一返回中文提示
 app.use((req, res, next) => {
   const error = new Error("请求的接口不存在");
@@ -40,6 +56,10 @@ app.use((req, res, next) => {
 // 统一错误处理中间件
 app.use(errorHandler);
 
-app.listen(port, () => {
-  console.log(`AI知识库后端服务已启动，监听端口：${port}`);
-});
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`AI知识库后端服务已启动，监听端口：${port}`);
+  });
+}
+
+module.exports = app;

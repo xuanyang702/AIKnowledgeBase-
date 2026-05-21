@@ -1,0 +1,344 @@
+const path = require("node:path");
+const fs = require("node:fs");
+const os = require("node:os");
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const express = require("express");
+
+const 临时目录 = fs.mkdtempSync(
+  path.join(os.tmpdir(), "ai-knowledge-document-routes-"),
+);
+const 测试数据库路径 = path.join(临时目录, "document-routes.db");
+
+process.env.DB_PATH = 测试数据库路径;
+process.env.JWT_SECRET = "document-route-secret";
+process.env.JWT_EXPIRES_IN = "2h";
+
+const {
+  获取数据库实例,
+  关闭数据库实例,
+  执行语句,
+  查询单条,
+} = require("../../src/db/sqlite");
+const { 初始化数据库结构 } = require("../../src/db/init-schema");
+const userRoutes = require("../../src/routes/user.routes");
+const documentRoutes = require("../../src/routes/document.routes");
+
+async function 初始化测试数据库() {
+  const 数据库 = await 获取数据库实例();
+  await 初始化数据库结构(数据库);
+  await 执行语句(数据库, "DELETE FROM documents");
+  await 执行语句(数据库, "DELETE FROM user_roles");
+  await 执行语句(数据库, "DELETE FROM roles");
+  await 执行语句(数据库, "DELETE FROM categories");
+  await 执行语句(数据库, "DELETE FROM users");
+
+  const 当前时间 = new Date().toISOString();
+  const 分类写入结果 = await 执行语句(
+    数据库,
+    `INSERT INTO categories (
+      parent_id,
+      category_name,
+      category_code,
+      sort_order,
+      status,
+      created_at,
+      updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [null, "文档接口分类", "document-route-category", 1, "active", 当前时间, 当前时间],
+  );
+
+  return {
+    categoryId: 分类写入结果.lastID,
+  };
+}
+
+async function 发送请求(server, { method, pathName, body, token }) {
+  const address = server.address();
+  const url = `http://127.0.0.1:${address.port}${pathName}`;
+  const headers = {
+    "Content-Type": "application/json",
+  };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  return {
+    status: response.status,
+    body: await response.json(),
+  };
+}
+
+async function 创建测试服务() {
+  const app = express();
+  app.use(express.json());
+  app.use("/api/users", userRoutes);
+  app.use("/api/documents", documentRoutes);
+
+  return new Promise((resolve) => {
+    const server = app.listen(0, () => resolve(server));
+  });
+}
+
+async function 注册并登录(server, { username, displayName, roleKey }) {
+  await 发送请求(server, {
+    method: "POST",
+    pathName: "/api/users/register",
+    body: {
+      username,
+      password: "123456",
+      display_name: displayName,
+    },
+  });
+
+  if (roleKey && roleKey !== "consumer") {
+    const 数据库 = await 获取数据库实例();
+    const 用户记录 = await 查询单条(
+      数据库,
+      "SELECT id FROM users WHERE username = ?",
+      [username],
+    );
+    const 当前时间 = new Date().toISOString();
+    const 角色写入结果 = await 执行语句(
+      数据库,
+      "INSERT INTO roles (role_key, role_name, created_at) VALUES (?, ?, ?)",
+      [
+        roleKey,
+        roleKey === "admin" ? "系统管理员" : "知识维护人员",
+        当前时间,
+      ],
+    );
+    await 执行语句(
+      数据库,
+      "DELETE FROM user_roles WHERE user_id = ?",
+      [用户记录.id],
+    );
+    await 执行语句(
+      数据库,
+      "INSERT INTO user_roles (user_id, role_id, created_at) VALUES (?, ?, ?)",
+      [用户记录.id, 角色写入结果.lastID, 当前时间],
+    );
+  }
+
+  const 登录结果 = await 发送请求(server, {
+    method: "POST",
+    pathName: "/api/users/login",
+    body: {
+      username,
+      password: "123456",
+    },
+  });
+
+  return 登录结果.body.data.token;
+}
+
+test("admin 和 maintainer 应可创建文档记录", async () => {
+  const { categoryId } = await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const maintainerToken = await 注册并登录(server, {
+      username: "document-maintainer",
+      displayName: "文档维护人员",
+      roleKey: "maintainer",
+    });
+
+    const 创建结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/documents",
+      token: maintainerToken,
+      body: {
+        title: "接口文档",
+        file_name: "api.md",
+        file_type: "md",
+        file_path: "/uploads/api.md",
+        category_id: categoryId,
+        raw_text: "文档正文内容",
+      },
+    });
+
+    assert.equal(创建结果.status, 201);
+    assert.equal(创建结果.body.data.title, "接口文档");
+    assert.equal(创建结果.body.data.process_status, "pending");
+  } finally {
+    server.close();
+  }
+});
+
+test("所有登录用户应可根据 ID 查询文档和分页查询文档", async () => {
+  const { categoryId } = await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const adminToken = await 注册并登录(server, {
+      username: "document-admin",
+      displayName: "文档管理员",
+      roleKey: "admin",
+    });
+    const consumerToken = await 注册并登录(server, {
+      username: "document-consumer",
+      displayName: "文档普通用户",
+      roleKey: "consumer",
+    });
+
+    const 创建结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/documents",
+      token: adminToken,
+      body: {
+        title: "查询文档",
+        file_name: "query.md",
+        file_type: "md",
+        file_path: "/uploads/query.md",
+        category_id: categoryId,
+        raw_text: "查询正文",
+        process_status: "processed",
+      },
+    });
+
+    const 详情结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: `/api/documents/${创建结果.body.data.id}`,
+      token: consumerToken,
+    });
+    const 列表结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: `/api/documents?page=1&page_size=10&category_id=${categoryId}&process_status=processed`,
+      token: consumerToken,
+    });
+
+    assert.equal(详情结果.status, 200);
+    assert.equal(详情结果.body.data.title, "查询文档");
+    assert.equal(列表结果.status, 200);
+    assert.equal(列表结果.body.data.total, 1);
+  } finally {
+    server.close();
+  }
+});
+
+test("maintainer 应可更新文档，consumer 无权限更新", async () => {
+  const { categoryId } = await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const adminToken = await 注册并登录(server, {
+      username: "document-admin-update",
+      displayName: "文档管理员更新",
+      roleKey: "admin",
+    });
+    const maintainerToken = await 注册并登录(server, {
+      username: "document-maintainer-update",
+      displayName: "文档维护更新",
+      roleKey: "maintainer",
+    });
+    const consumerToken = await 注册并登录(server, {
+      username: "document-consumer-update",
+      displayName: "文档普通更新",
+      roleKey: "consumer",
+    });
+
+    const 创建结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/documents",
+      token: adminToken,
+      body: {
+        title: "待更新文档",
+        file_name: "update.md",
+        file_type: "md",
+        file_path: "/uploads/update.md",
+        category_id: categoryId,
+        raw_text: "更新前正文",
+      },
+    });
+
+    const 更新结果 = await 发送请求(server, {
+      method: "PUT",
+      pathName: `/api/documents/${创建结果.body.data.id}`,
+      token: maintainerToken,
+      body: {
+        title: "已更新文档",
+        process_status: "processed",
+      },
+    });
+    const 无权限结果 = await 发送请求(server, {
+      method: "PUT",
+      pathName: `/api/documents/${创建结果.body.data.id}`,
+      token: consumerToken,
+      body: {
+        title: "普通用户尝试更新",
+      },
+    });
+
+    assert.equal(更新结果.status, 200);
+    assert.equal(更新结果.body.data.title, "已更新文档");
+    assert.equal(无权限结果.status, 403);
+    assert.deepEqual(无权限结果.body, {
+      code: 403,
+      message: "暂无权限访问该接口",
+      data: null,
+    });
+  } finally {
+    server.close();
+  }
+});
+
+test("仅 admin 可删除文档", async () => {
+  const { categoryId } = await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const adminToken = await 注册并登录(server, {
+      username: "document-admin-delete",
+      displayName: "文档管理员删除",
+      roleKey: "admin",
+    });
+    const maintainerToken = await 注册并登录(server, {
+      username: "document-maintainer-delete",
+      displayName: "文档维护删除",
+      roleKey: "maintainer",
+    });
+
+    const 创建结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/documents",
+      token: adminToken,
+      body: {
+        title: "待删除文档",
+        file_name: "delete.md",
+        file_type: "md",
+        file_path: "/uploads/delete.md",
+        category_id: categoryId,
+        raw_text: "删除正文",
+      },
+    });
+
+    const 无权限删除 = await 发送请求(server, {
+      method: "DELETE",
+      pathName: `/api/documents/${创建结果.body.data.id}`,
+      token: maintainerToken,
+    });
+    const 管理员删除 = await 发送请求(server, {
+      method: "DELETE",
+      pathName: `/api/documents/${创建结果.body.data.id}`,
+      token: adminToken,
+    });
+
+    assert.equal(无权限删除.status, 403);
+    assert.equal(管理员删除.status, 200);
+    assert.equal(管理员删除.body.message, "删除文档成功");
+  } finally {
+    server.close();
+  }
+});
+
+test.after(async () => {
+  await 关闭数据库实例();
+  fs.rmSync(临时目录, { recursive: true, force: true });
+});
