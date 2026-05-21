@@ -1,113 +1,108 @@
-# Implementation Plan: [FEATURE]
+# 实施计划：[功能名称]
 
-**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
+**分支**：`[###-feature-name]` | **日期**：[DATE] | **规格**：[link]
 
-**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
+**输入**：来自 `/specs/[###-feature-name]/spec.md` 的功能规格
 
-**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/plan-template.md` for the execution workflow.
+**说明**：本模板由 `/speckit.plan` 命令填写。执行时所有说明、分析、计划、风险、验收文字必须使用中文。
 
-## Summary
+### 强制全局输出规则
 
-[Extract from feature spec: primary requirement + technical approach from research]
+- 本模板生成的所有说明、计划、风险、结论、验收标准、备注必须使用中文。
+- 所有日志信息、错误提示、用户可见说明必须使用中文。
+- 所有代码注释、函数说明、变量命名必须使用中文；技术术语、协议名、标准命令可保留必要英文。
+- 禁止出现无意义的英文注释、英文说明或英文提示信息。
 
-## Technical Context
+## 概述
+
+[从功能规格中提炼主要需求，并结合调研结果概述技术方案。此处必须使用中文。]
+
+## 技术背景
 
 <!--
-  ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
+  必填：将本节替换为项目实际技术信息。
+  所有说明文字、风险、取舍、结论必须使用中文。
+  技术名称、命令、协议名可保留英文。
 -->
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
+**语言/版本**：前端使用 Vue 3，对应 Node.js 20.x 工具链；后端运行时为 Node.js 20.x
 
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+**核心依赖**：Vue 3、Vite、Element Plus、Tailwind CSS、Express、cors、multer、SQLite 3、sqlite-vec 0.1.1
 
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
+**存储方案**：SQLite 3，包含 FTS5 全文检索与 sqlite-vec 向量索引
 
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
+**测试方式**：[填写该功能实际使用的验证命令；至少包含 lint/build，以及针对接口或检索链路的定向验证]
 
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
+**目标平台**：单机运行的 Web 应用，可直接通过 `node` 启动
 
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
+**项目类型**：前后端分离的 Web 应用
 
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
+**性能目标**：在 1000 条知识片段规模下，单次检索请求需在 3 秒内完成
 
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
+**约束条件**：禁止 Redis、MongoDB、Elasticsearch 等重型中间件；禁止外部 embedding API；后端仅返回 JSON
 
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+**规模/范围**：面向 AI 开放平台技术支持场景的轻量级毕设知识库，严格限制在已批准的开题范围内
 
-## Constitution Check
+## 宪法检查
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+*门禁：Phase 0 调研前必须通过；Phase 1 设计后必须重新核查。*
 
-[Gates determined based on constitution file]
+- 必须严格限定在开题报告范围内，拒绝臆测性或额外功能。
+- 必须保持固定技术栈：Vue 3 + Vite + Element Plus + Tailwind CSS；Node.js 20.x + Express + cors + multer；SQLite 3 + FTS5 + sqlite-vec 0.1.1；本地 bge-small-zh-v1.5。
+- 必须保持前后端分离；后端只能暴露 `{ code, data, message }` 结构的 JSON API。
+- 所有数据库交互必须使用参数化 SQL，并为所有失败路径定义中文友好错误处理。
+- 必须包含明确的检索性能验证方案，证明 1000 条知识片段下响应时间 `<= 3 秒`。
+- 必须保持单机部署，可直接通过 `node` 运行，不引入 Docker 或额外中间件。
+- 计划中的说明文字、任务描述、风险、结论、验收标准必须使用中文。
 
-## Project Structure
+## 项目结构
 
-### Documentation (this feature)
+### 功能文档
 
 ```text
 specs/[###-feature]/
-├── plan.md              # This file (/speckit.plan command output)
-├── research.md          # Phase 0 output (/speckit.plan command)
-├── data-model.md        # Phase 1 output (/speckit.plan command)
-├── quickstart.md        # Phase 1 output (/speckit.plan command)
-├── contracts/           # Phase 1 output (/speckit.plan command)
-└── tasks.md             # Phase 2 output (/speckit.tasks command - NOT created by /speckit.plan)
+├── plan.md              # 本文件（/speckit.plan 输出）
+├── research.md          # Phase 0 输出
+├── data-model.md        # Phase 1 输出
+├── quickstart.md        # Phase 1 输出
+├── contracts/           # Phase 1 输出
+└── tasks.md             # Phase 2 输出（非 /speckit.plan 创建）
 ```
 
-### Source Code (repository root)
+### 源码结构（仓库根目录）
 <!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
+  必填：将下方占位结构替换为当前功能的真实目录布局。
+  删除无关项，并扩展为真实路径。
+  所有路径说明文字必须使用中文。
 -->
 
 ```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
-
-tests/
-├── contract/
-├── integration/
-└── unit/
-
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
 backend/
 ├── src/
-│   ├── models/
+│   ├── routes/
 │   ├── services/
-│   └── api/
+│   ├── db/
+│   ├── middleware/
+│   └── utils/
 └── tests/
 
 frontend/
 ├── src/
 │   ├── components/
 │   ├── pages/
-│   └── services/
+│   ├── services/
+│   └── stores/
 └── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+**结构决策**：采用 `frontend/` 与 `backend/` 分离的 Web 应用结构。
+检索、索引、上传与管理接口逻辑放在 `backend/src/`；搜索、知识维护和管理界面放在 `frontend/src/`。
 
-## Complexity Tracking
+## 复杂度跟踪
 
-> **Fill ONLY if Constitution Check has violations that must be justified**
+> **仅当宪法检查存在必须说明的违规例外时填写**
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+| 例外项 | 必要原因 | 为什么更简单方案不可行 |
+|--------|----------|------------------------|
+| [例如：新增第 4 个子项目] | [当前需要] | [为什么现有 3 个不足] |
+| [例如：引入 Repository 模式] | [具体问题] | [为什么直接访问数据库不足] |

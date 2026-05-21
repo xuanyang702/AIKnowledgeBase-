@@ -1,131 +1,140 @@
-# Feature Specification: [FEATURE NAME]
+# 功能规格：[功能名称]
 
-**Feature Branch**: `[###-feature-name]`
+**功能分支**：`[###-feature-name]`
 
-**Created**: [DATE]
+**创建日期**：[DATE]
 
-**Status**: Draft
+**状态**：草稿
 
-**Input**: User description: "$ARGUMENTS"
+**输入**：用户描述：“$ARGUMENTS”
 
-## User Scenarios & Testing *(mandatory)*
+### 强制全局输出规则
+
+- 本模板中的用户故事、需求、边界、假设、成功标准、说明文字必须使用中文。
+- 所有错误信息、提示信息、用户可见说明必须使用中文。
+- 所有代码注释、函数说明、变量命名必须使用中文；技术术语、协议名、标准命令可保留必要英文。
+- 禁止出现无意义的英文注释、英文文档或英文提示信息。
+
+## 用户场景与测试 *(必填)*
 
 <!--
-  IMPORTANT: User stories should be PRIORITIZED as user journeys ordered by importance.
-  Each user story/journey must be INDEPENDENTLY TESTABLE - meaning if you implement just ONE of them,
-  you should still have a viable MVP (Minimum Viable Product) that delivers value.
-
-  Assign priorities (P1, P2, P3, etc.) to each story, where P1 is the most critical.
-  Think of each story as a standalone slice of functionality that can be:
-  - Developed independently
-  - Tested independently
-  - Deployed independently
-  - Demonstrated to users independently
+  重要：用户故事必须按重要程度排序。
+  每个用户故事必须能够独立测试；即使只实现其中一个，也应形成有价值的 MVP。
+  优先级使用 P1、P2、P3 等表示，其中 P1 最关键。
+  所有叙述、场景、说明、假设、边界、验收内容必须使用中文。
 -->
 
-### User Story 1 - [Brief Title] (Priority: P1)
+### 用户故事 1 - [简短标题]（优先级：P1）
 
-[Describe this user journey in plain language]
+[用通俗中文描述该用户旅程]
 
-**Why this priority**: [Explain the value and why it has this priority level]
+**优先级原因**：[说明其价值以及为什么排在这个优先级]
 
-**Independent Test**: [Describe how this can be tested independently - e.g., "Can be fully tested by [specific action] and delivers [specific value]"]
+**独立测试方式**：[说明如何单独验证该故事，例如“通过[具体动作]完成完整测试，并交付[具体价值]”]
 
-**Acceptance Scenarios**:
+**验收场景**：
 
-1. **Given** [initial state], **When** [action], **Then** [expected outcome]
-2. **Given** [initial state], **When** [action], **Then** [expected outcome]
+1. **假设** [初始状态]，**当** [执行动作]，**则** [预期结果]
+2. **假设** [初始状态]，**当** [执行动作]，**则** [预期结果]
 
 ---
 
-### User Story 2 - [Brief Title] (Priority: P2)
+### 用户故事 2 - [简短标题]（优先级：P2）
 
-[Describe this user journey in plain language]
+[用通俗中文描述该用户旅程]
 
-**Why this priority**: [Explain the value and why it has this priority level]
+**优先级原因**：[说明其价值以及为什么排在这个优先级]
 
-**Independent Test**: [Describe how this can be tested independently]
+**独立测试方式**：[说明如何单独验证该故事]
 
-**Acceptance Scenarios**:
+**验收场景**：
 
-1. **Given** [initial state], **When** [action], **Then** [expected outcome]
-
----
-
-### User Story 3 - [Brief Title] (Priority: P3)
-
-[Describe this user journey in plain language]
-
-**Why this priority**: [Explain the value and why it has this priority level]
-
-**Independent Test**: [Describe how this can be tested independently]
-
-**Acceptance Scenarios**:
-
-1. **Given** [initial state], **When** [action], **Then** [expected outcome]
+1. **假设** [初始状态]，**当** [执行动作]，**则** [预期结果]
 
 ---
 
-[Add more user stories as needed, each with an assigned priority]
+### 用户故事 3 - [简短标题]（优先级：P3）
 
-### Edge Cases
+[用通俗中文描述该用户旅程]
 
-<!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right edge cases.
--->
+**优先级原因**：[说明其价值以及为什么排在这个优先级]
 
-- What happens when [boundary condition]?
-- How does system handle [error scenario]?
+**独立测试方式**：[说明如何单独验证该故事]
 
-## Requirements *(mandatory)*
+**验收场景**：
 
-<!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right functional requirements.
--->
+1. **假设** [初始状态]，**当** [执行动作]，**则** [预期结果]
 
-### Functional Requirements
+---
 
-- **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
-- **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]
-- **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
-- **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
-- **FR-005**: System MUST [behavior, e.g., "log all security events"]
+[如有需要可继续补充更多用户故事，并标注优先级]
 
-*Example of marking unclear requirements:*
-
-- **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
-- **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
-
-### Key Entities *(include if feature involves data)*
-
-- **[Entity 1]**: [What it represents, key attributes without implementation]
-- **[Entity 2]**: [What it represents, relationships to other entities]
-
-## Success Criteria *(mandatory)*
+### 边界情况
 
 <!--
-  ACTION REQUIRED: Define measurable success criteria.
-  These must be technology-agnostic and measurable.
+  必填：将本节替换为真实的边界情况。
+  所有边界说明必须使用中文。
 -->
 
-### Measurable Outcomes
+- 当 [边界条件] 发生时，系统如何处理？
+- 当 [错误场景] 出现时，系统如何响应？
 
-- **SC-001**: [Measurable metric, e.g., "Users can complete account creation in under 2 minutes"]
-- **SC-002**: [Measurable metric, e.g., "System handles 1000 concurrent users without degradation"]
-- **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
-- **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
-
-## Assumptions
+## 需求说明 *(必填)*
 
 <!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right assumptions based on reasonable defaults
-  chosen when the feature description did not specify certain details.
+  必填：将本节替换为真实功能需求。
+  功能需求描述必须使用中文；技术术语可保留英文。
 -->
 
-- [Assumption about target users, e.g., "Users have stable internet connectivity"]
-- [Assumption about scope boundaries, e.g., "Mobile support is out of scope for v1"]
-- [Assumption about data/environment, e.g., "Existing authentication system will be reused"]
-- [Dependency on existing system/service, e.g., "Requires access to the existing user profile API"]
+### 功能需求
+
+- **FR-001**：系统必须严格限定在已批准的开题范围内，明确拒绝范围外扩展。
+- **FR-002**：前端必须使用 Vue 3 + Vite + Element Plus + Tailwind CSS，后端必须使用 Node.js 20.x + Express + cors + multer。
+- **FR-003**：数据存储必须使用 SQLite 3、FTS5 与 sqlite-vec 0.1.1，向量生成必须基于本地 bge-small-zh-v1.5。
+- **FR-004**：后端接口必须返回统一 JSON 结构 `{ code, data, message }`。
+- **FR-005**：所有数据库访问必须使用参数化查询，所有失败场景必须返回中文友好错误信息。
+- **FR-006**：后端必须保持纯 API 形态，不得渲染服务端页面。
+- **FR-007**：系统不得实现用户自助注册；用户账号仅允许管理员手动创建。
+- **FR-008**：涉及检索的功能必须包含可量化验证，以证明 1000 条知识片段下响应时间不超过 3 秒。
+- **FR-009**：规格中的说明、标题、场景、假设、验收标准、任务引用文本必须使用中文。
+
+*存在不确定需求时的写法示例：*
+
+- **FR-010**：系统必须通过 [NEEDS CLARIFICATION: 尚未明确管理员创建账号后的登录方式，是本地密码/会话、JWT，还是其他经批准方式？] 完成用户认证。
+- **FR-011**：系统必须按 [NEEDS CLARIFICATION: 尚未明确上传知识数据与向量产物的保留/清理策略] 保留相关数据。
+
+### 关键实体 *(涉及数据时必填)*
+
+- **知识条目**：用于支撑技术支持检索的知识记录，包含标题、来源、分类、原始内容、片段元数据和索引状态。
+- **知识片段**：经过规范化处理后的最小可检索内容单元，用于 FTS5 与 sqlite-vec 检索。
+- **管理员用户**：由人工创建、可登录并维护知识数据的账号。
+- **检索请求**：由用户提交的查询动作，包含关键词、可选筛选条件和排序结果。
+
+## 成功标准 *(必填)*
+
+<!--
+  必填：定义可度量的成功标准。
+  成功标准应尽量技术无关，但在本项目中可保留固定约束带来的必要术语。
+  所有说明必须使用中文。
+-->
+
+### 可度量结果
+
+- **SC-001**：在 1000 条知识片段的数据规模下，单次检索请求在本地验证中可于 3 秒内完成。
+- **SC-002**：所有已实现接口在成功与失败场景下都一致返回 `{ code, data, message }`。
+- **SC-003**：任何功能实现都不依赖 Docker 或额外外部中间件，应用可直接通过 `node` 运行。
+- **SC-004**：所有交付功能均不超出已批准开题范围。
+- **SC-005**：所有用户可见提示信息、错误信息、说明文案均使用中文。
+
+## 假设前提
+
+<!--
+  必填：根据合理默认值填写假设前提。
+  所有假设说明必须使用中文。
+-->
+
+- [关于目标用户的假设，例如：“用户具备稳定网络环境”]
+- 除非开题范围明确包含移动端，否则移动端不在本期范围内。
+- 部署环境能够运行 Node.js 20.x，并支持 FTS5 与 sqlite-vec 所需的本地 SQLite 扩展。
+- bge-small-zh-v1.5 的本地推理运行环境由后端部署环境提供，不通过外部 API 调用。
+- 管理员账号创建流程默认在线下人工完成，系统仅负责后续登录、授权和使用。
