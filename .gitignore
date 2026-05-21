@@ -13,6 +13,12 @@ frontend/node_modules/
 backend/.env
 frontend/.env
 
+# SQLite 数据文件
+backend/data/
+*.db
+*.sqlite
+*.sqlite3
+
 # 日志文件
 *.log
 npm-debug.log*

@@ -31,7 +31,7 @@ Sync Impact Report
 ### II. Fixed Stack Compliance
 实现必须严格使用既定技术栈：前端使用 Vue 3、Vite、Element Plus、Tailwind CSS；
 后端使用 Node.js 20.x、Express、cors、multer；数据层使用 SQLite 3、FTS5 与
-sqlite-vec 0.1.1；向量模型固定为本地运行的 bge-small-zh-v1.5。禁止引入 Redis、
+sqlite-vec 0.1.3；向量模型固定为本地运行的 bge-small-zh-v1.5。禁止引入 Redis、
 MongoDB、Elasticsearch 或其他额外重型中间件，也不得改为外部向量 API。
 
 ### 强制全局输出规则
@@ -55,7 +55,7 @@ MongoDB、Elasticsearch 或其他额外重型中间件，也不得改为外部�
 - 技术栈与版本约束：
   - 前端：Vue 3 + Vite + Element Plus + Tailwind CSS
   - 后端：Node.js 20.x + Express + cors + multer
-  - 数据库：SQLite 3 + FTS5 + sqlite-vec 0.1.1
+  - 数据库：SQLite 3 + FTS5 + sqlite-vec 0.1.3
   - 向量模型：bge-small-zh-v1.5，本地运行
 - 功能边界约束：
   - 不实现用户注册功能，用户账号由管理员手动创建

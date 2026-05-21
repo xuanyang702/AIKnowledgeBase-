@@ -23,7 +23,7 @@
 
 **语言/版本**：前端使用 Vue 3，构建工具为 Vite；后端运行时为 Node.js 20.x
 
-**核心依赖**：Vue 3、Vite、Element Plus、Tailwind CSS、Node.js 20.x、Express、cors、multer、JWT、SQLite 3、FTS5、sqlite-vec 0.1.1
+**核心依赖**：Vue 3、Vite、Element Plus、Tailwind CSS、Node.js 20.x、Express、cors、multer、JWT、SQLite 3、FTS5、sqlite-vec 0.1.3
 
 **存储方案**：单文件 SQLite 3，结合普通业务表、FTS5 虚拟表和 sqlite-vec 向量索引
 
@@ -51,7 +51,7 @@
 *门禁：Phase 0 调研前必须通过；Phase 1 设计后必须重新核查。*
 
 - 必须严格限定在开题报告范围内，不实现用户注册、第三方登录、在线编辑、复杂统计报表。
-- 必须保持固定技术栈：Vue 3 + Vite + Element Plus + Tailwind CSS；Node.js 20.x + Express + JWT；SQLite 3 + FTS5 + sqlite-vec 0.1.1；本地 bge-small-zh-v1.5。
+- 必须保持固定技术栈：Vue 3 + Vite + Element Plus + Tailwind CSS；Node.js 20.x + Express + JWT；SQLite 3 + FTS5 + sqlite-vec 0.1.3；本地 bge-small-zh-v1.5。
 - 必须保持前后端分离；后端只能暴露 `{ code, data, message }` 结构的 JSON API。
 - 所有数据库交互必须使用参数化 SQL，并为所有失败路径提供中文友好错误处理。
 - 必须包含明确的检索性能验证方案，证明 1000 条知识片段下响应时间 `<= 3 秒`。
@@ -186,7 +186,7 @@ frontend/
 
 ### Phase 0：技术预研与验证
 
-- 验证 SQLite 3、FTS5、sqlite-vec 0.1.1 在目标环境可用
+- 验证 SQLite 3、FTS5、sqlite-vec 0.1.3 在目标环境可用
 - 验证本地 bge-small-zh-v1.5 运行方式与向量维度
 - 确定 PDF、TXT、Markdown 解析策略
 - 设计语义切分规则与混合排序流程
