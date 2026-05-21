@@ -29,6 +29,13 @@
 - 方法：`POST`
 - 路径：`/api/auth/login`
 
+### 2.2 用户注册
+
+- 方法：`POST`
+- 路径：`/api/auth/register`
+- 权限：访客可访问
+- 说明：新注册账号默认授予 `consumer` 角色，后续由管理员后台调整角色
+
 请求体：
 
 ```json

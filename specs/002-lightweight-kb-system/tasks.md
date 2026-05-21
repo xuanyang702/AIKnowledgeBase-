@@ -24,7 +24,7 @@
 
 ## 宪法护栏
 
-- 每个任务都必须严格处于已批准开题范围内，不得增加注册、第三方登录、在线编辑或复杂统计报表。
+- 每个任务都必须严格处于已批准开题范围内；允许实现自主注册，但不得增加第三方登录、在线编辑或复杂统计报表。
 - 每个后端/API 任务都必须保持 `{ code, data, message }` 响应结构。
 - 每个数据库任务都必须明确使用参数化 SQL。
 - 每个检索或索引任务都必须考虑 `1000 条片段 <= 3 秒` 的性能验证。
@@ -169,13 +169,13 @@
 
 ### 用户故事 3：管理权限与检索日志（P3）
 
-**独立测试方式**：管理员可创建用户、分配角色、查看日志，不同角色访问能力受控。
+**独立测试方式**：普通用户可自主注册并登录，管理员可调整角色、查看日志，不同角色访问能力受控。
 
 - [ ] T040 [P] [US3] 实现认证控制器与登录服务到 `backend/src/controllers/auth-controller.js` 和 `backend/src/services/auth-service.js`
-  验收标准：登录成功后返回 JWT 和用户角色信息，失败时返回中文提示。
+  验收标准：支持自主注册、三类角色登录；登录成功后返回 JWT 和用户角色信息，失败时返回中文提示。
 
 - [ ] T041 [US3] 实现用户管理控制器与服务到 `backend/src/controllers/user-controller.js` 和 `backend/src/services/user-service.js`
-  验收标准：管理员可创建用户、修改状态、调整角色。
+  验收标准：普通用户可前台自主注册；管理员可查看用户、修改状态、调整角色。
 
 - [ ] T042 [US3] 实现检索日志查询控制器与服务到 `backend/src/controllers/log-controller.js` 和 `backend/src/services/log-service.js`
   验收标准：管理员可按用户、模式、时间范围查询检索日志。
@@ -194,7 +194,7 @@
 **目标**：完成前端登录、检索、知识管理、分类管理、日志管理，以及三类角色界面联调。
 
 - [ ] T046 [P] 创建登录页面到 `frontend/src/pages/LoginPage.vue`
-  验收标准：支持账号密码登录、失败提示中文显示、登录成功后保存 token。
+  验收标准：支持自主注册与账号密码登录，失败提示中文显示、登录成功后保存 token。
 
 - [ ] T047 [P] 创建检索首页到 `frontend/src/pages/SearchPage.vue`
   验收标准：支持输入查询词、切换检索模式、查看结果列表。
@@ -215,7 +215,7 @@
   验收标准：不同角色进入不同页面时会被正确放行或拦截，并显示中文提示。
 
 - [ ] T053 [P] 实现认证接口调用层到 `frontend/src/services/auth-service.js`
-  验收标准：登录、登出、获取当前用户信息流程可用。
+  验收标准：注册、登录、登出、获取当前用户信息流程可用。
 
 - [ ] T054 [P] 实现检索接口调用层到 `frontend/src/services/search-service.js`
   验收标准：可调用全文、向量、混合检索接口并解析结果。
@@ -230,10 +230,10 @@
   验收标准：管理员可看到用户管理、分类管理、日志管理入口。
 
 - [ ] T058 [P] 实现知识维护人员后台首页到 `frontend/src/pages/maintainer/MaintainerDashboard.vue`
-  验收标准：维护人员可看到文档上传、分类查看、片段核查入口。
+  验收标准：知识维护人员可看到文档上传、分类查看、片段核查入口。
 
-- [ ] T059 [P] 实现知识调用方后台首页到 `frontend/src/pages/consumer/ConsumerDashboard.vue`
-  验收标准：调用方可直接进入统一检索入口，只看到检索相关能力。
+- [ ] T059 [P] 实现普通用户后台首页到 `frontend/src/pages/consumer/ConsumerDashboard.vue`
+  验收标准：普通用户可直接进入统一检索入口，只看到检索相关能力。
 
 - [ ] T060 实现前后端联调与中文异常提示优化到 `frontend/src/utils/error-message.js` 和 `frontend/src/App.vue`
   验收标准：常见失败场景均显示中文友好提示，不暴露技术堆栈。
