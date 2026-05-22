@@ -4,6 +4,8 @@ import RegisterPage from "../pages/RegisterPage.vue";
 import HomePage from "../pages/HomePage.vue";
 import SearchPage from "../pages/SearchPage.vue";
 import CategoryPage from "../pages/CategoryPage.vue";
+import DocumentPage from "../pages/DocumentPage.vue";
+import FragmentPage from "../pages/FragmentPage.vue";
 import { 注册权限守卫 } from "../guards/permission.guard";
 
 const routes = [
@@ -49,6 +51,26 @@ const routes = [
     component: CategoryPage,
     meta: {
       title: "分类管理",
+      requiresAuth: true,
+      roles: ["admin", "maintainer"],
+    },
+  },
+  {
+    path: "/documents",
+    name: "文档管理页",
+    component: DocumentPage,
+    meta: {
+      title: "文档管理",
+      requiresAuth: true,
+      roles: ["admin", "maintainer"],
+    },
+  },
+  {
+    path: "/fragments",
+    name: "知识片段管理页",
+    component: FragmentPage,
+    meta: {
+      title: "知识片段管理",
       requiresAuth: true,
       roles: ["admin", "maintainer"],
     },

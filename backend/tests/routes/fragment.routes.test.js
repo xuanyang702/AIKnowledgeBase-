@@ -396,6 +396,164 @@ test("consumer 删除片段应被拦截，admin 应可删除指定文档下全�
   }
 });
 
+test("maintainer 应可更新单条片段，consumer 更新应被拦截", async () => {
+  const { categoryId } = await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const adminToken = await 注册并登录(server, {
+      username: "fragment-admin-update",
+      displayName: "片段管理员更新",
+      roleKey: "admin",
+    });
+    const maintainerToken = await 注册并登录(server, {
+      username: "fragment-maintainer-update",
+      displayName: "片段维护更新",
+      roleKey: "maintainer",
+    });
+    const consumerToken = await 注册并登录(server, {
+      username: "fragment-consumer-update",
+      displayName: "片段普通更新",
+      roleKey: "consumer",
+    });
+
+    const 当前用户结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: "/api/users/me",
+      token: adminToken,
+    });
+    const documentId = await 创建测试文档({
+      title: "更新片段文档",
+      file_name: "update-fragment.md",
+      file_type: "md",
+      file_path: "/uploads/update-fragment.md",
+      category_id: categoryId,
+      upload_user_id: 当前用户结果.body.data.id,
+      raw_text: "更新片段文档正文",
+      process_status: "processed",
+    });
+
+    const 创建结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/fragments",
+      token: adminToken,
+      body: {
+        fragments: [
+          {
+            document_id: documentId,
+            category_id: categoryId,
+            chunk_index: 0,
+            chunk_title: "更新前标题",
+            chunk_text: "更新前正文",
+          },
+        ],
+      },
+    });
+    const fragmentId = 创建结果.body.data[0].id;
+
+    const 无权限更新结果 = await 发送请求(server, {
+      method: "PUT",
+      pathName: `/api/fragments/${fragmentId}`,
+      token: consumerToken,
+      body: {
+        chunk_text: "普通用户尝试更新",
+      },
+    });
+    const 更新结果 = await 发送请求(server, {
+      method: "PUT",
+      pathName: `/api/fragments/${fragmentId}`,
+      token: maintainerToken,
+      body: {
+        chunk_title: "更新后标题",
+        chunk_text: "更新后正文",
+        vector_status: "ready",
+      },
+    });
+
+    assert.equal(无权限更新结果.status, 403);
+    assert.equal(更新结果.status, 200);
+    assert.equal(更新结果.body.message, "更新知识片段成功");
+    assert.equal(更新结果.body.data.chunk_title, "更新后标题");
+    assert.equal(更新结果.body.data.vector_status, "ready");
+  } finally {
+    server.close();
+  }
+});
+
+test("maintainer 删除单条片段应被拦截，admin 应可删除单条片段", async () => {
+  const { categoryId } = await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const adminToken = await 注册并登录(server, {
+      username: "fragment-admin-delete-one",
+      displayName: "片段管理员单删",
+      roleKey: "admin",
+    });
+    const maintainerToken = await 注册并登录(server, {
+      username: "fragment-maintainer-delete-one",
+      displayName: "片段维护单删",
+      roleKey: "maintainer",
+    });
+
+    const 当前用户结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: "/api/users/me",
+      token: adminToken,
+    });
+    const documentId = await 创建测试文档({
+      title: "单删片段文档",
+      file_name: "delete-one-fragment.md",
+      file_type: "md",
+      file_path: "/uploads/delete-one-fragment.md",
+      category_id: categoryId,
+      upload_user_id: 当前用户结果.body.data.id,
+      raw_text: "单删片段文档正文",
+      process_status: "processed",
+    });
+
+    const 创建结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/fragments",
+      token: adminToken,
+      body: {
+        fragments: [
+          {
+            document_id: documentId,
+            category_id: categoryId,
+            chunk_index: 0,
+            chunk_text: "待单条删除正文",
+          },
+        ],
+      },
+    });
+    const fragmentId = 创建结果.body.data[0].id;
+
+    const 无权限删除结果 = await 发送请求(server, {
+      method: "DELETE",
+      pathName: `/api/fragments/${fragmentId}`,
+      token: maintainerToken,
+    });
+    const 管理员删除结果 = await 发送请求(server, {
+      method: "DELETE",
+      pathName: `/api/fragments/${fragmentId}`,
+      token: adminToken,
+    });
+    const 删除后查询结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: `/api/fragments/document/${documentId}`,
+      token: adminToken,
+    });
+
+    assert.equal(无权限删除结果.status, 403);
+    assert.equal(管理员删除结果.status, 200);
+    assert.equal(管理员删除结果.body.message, "删除知识片段成功");
+    assert.equal(删除后查询结果.body.data.length, 0);
+  } finally {
+    server.close();
+  }
+});
+
 test.after(async () => {
   await 关闭数据库实例();
   fs.rmSync(临时目录, { recursive: true, force: true });

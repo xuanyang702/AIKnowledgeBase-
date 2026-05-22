@@ -169,6 +169,49 @@ test("getFragmentsByDocumentId 应返回文档所属全部片段", async () => {
   );
 });
 
+test("updateFragment 应更新单条知识片段", async () => {
+  const { categoryId, documentId } = await 初始化测试数据库();
+
+  const 创建结果 = await 片段模型.createFragment({
+    document_id: documentId,
+    category_id: categoryId,
+    chunk_index: 1,
+    chunk_title: "更新前标题",
+    chunk_text: "更新前正文",
+    keyword_hint: "旧关键词",
+  });
+
+  const 更新结果 = await 片段模型.updateFragment(创建结果.id, {
+    chunk_title: "更新后标题",
+    chunk_text: "更新后正文",
+    keyword_hint: "新关键词",
+    vector_status: "ready",
+  });
+
+  assert.equal(更新结果.id, 创建结果.id);
+  assert.equal(更新结果.chunk_title, "更新后标题");
+  assert.equal(更新结果.chunk_text, "更新后正文");
+  assert.equal(更新结果.keyword_hint, "新关键词");
+  assert.equal(更新结果.vector_status, "ready");
+});
+
+test("deleteFragmentById 应删除单条知识片段", async () => {
+  const { categoryId, documentId } = await 初始化测试数据库();
+
+  const 创建结果 = await 片段模型.createFragment({
+    document_id: documentId,
+    category_id: categoryId,
+    chunk_index: 1,
+    chunk_text: "待删除正文",
+  });
+
+  const 删除结果 = await 片段模型.deleteFragmentById(创建结果.id);
+  const 剩余片段 = await 片段模型.getFragmentsByDocumentId(documentId);
+
+  assert.equal(删除结果, true);
+  assert.equal(剩余片段.length, 0);
+});
+
 test("deleteFragmentsByDocumentId 应删除文档关联全部片段", async () => {
   const { categoryId, documentId } = await 初始化测试数据库();
 

@@ -10,6 +10,7 @@ import {
   Management,
   Search,
   Search as SearchIcon,
+  Tickets,
   UserFilled,
 } from "@element-plus/icons-vue";
 import { http } from "../services/http";
@@ -67,7 +68,7 @@ const 导航菜单列表 = computed(() => {
       title: "文档管理",
       description: "上传与维护知识文档",
       icon: Document,
-      route: "",
+      route: "/documents",
       roles: ["admin", "maintainer"],
     },
     {
@@ -76,6 +77,14 @@ const 导航菜单列表 = computed(() => {
       description: "维护树形知识分类",
       icon: FolderOpened,
       route: "/categories",
+      roles: ["admin", "maintainer"],
+    },
+    {
+      key: "fragment",
+      title: "知识片段",
+      description: "维护核心检索片段数据",
+      icon: Tickets,
+      route: "/fragments",
       roles: ["admin", "maintainer"],
     },
     {

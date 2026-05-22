@@ -176,6 +176,111 @@ async function getFragmentsByDocumentId(documentId) {
 }
 
 /**
+ * 根据片段 ID 查询单条知识片段。
+ * 参数：
+ * - fragmentId：片段 ID
+ * 返回值：
+ * - Promise<object | undefined>：存在时返回片段对象
+ * 异常：
+ * - 当数据库查询失败时抛出错误
+ */
+async function getFragmentById(fragmentId) {
+  const 数据库 = await 获取数据库实例();
+
+  const 查询结果 = await 查询多条(
+    数据库,
+    `SELECT
+      id,
+      document_id,
+      category_id,
+      chunk_index,
+      chunk_title,
+      chunk_text,
+      keyword_hint,
+      source_path,
+      vector_status,
+      created_at,
+      updated_at
+    FROM knowledge_chunks
+    WHERE id = ?`,
+    [fragmentId],
+  );
+
+  return 查询结果[0];
+}
+
+/**
+ * 更新单条知识片段。
+ * 参数：
+ * - fragmentId：片段 ID
+ * - updateData：允许更新文档、分类、序号、标题、正文、关键词、来源路径、向量状态
+ * 返回值：
+ * - Promise<object>：返回更新后的片段对象
+ * 异常：
+ * - 当未提供可更新字段时抛出错误
+ */
+async function updateFragment(fragmentId, updateData = {}) {
+  const 可更新字段 = [];
+  const 参数列表 = [];
+
+  if (updateData.document_id !== undefined) {
+    可更新字段.push("document_id = ?");
+    参数列表.push(updateData.document_id);
+  }
+
+  if (updateData.category_id !== undefined) {
+    可更新字段.push("category_id = ?");
+    参数列表.push(updateData.category_id);
+  }
+
+  if (updateData.chunk_index !== undefined) {
+    可更新字段.push("chunk_index = ?");
+    参数列表.push(updateData.chunk_index);
+  }
+
+  if (Object.hasOwn(updateData, "chunk_title")) {
+    可更新字段.push("chunk_title = ?");
+    参数列表.push(updateData.chunk_title ?? null);
+  }
+
+  if (updateData.chunk_text !== undefined) {
+    可更新字段.push("chunk_text = ?");
+    参数列表.push(updateData.chunk_text);
+  }
+
+  if (Object.hasOwn(updateData, "keyword_hint")) {
+    可更新字段.push("keyword_hint = ?");
+    参数列表.push(updateData.keyword_hint ?? null);
+  }
+
+  if (Object.hasOwn(updateData, "source_path")) {
+    可更新字段.push("source_path = ?");
+    参数列表.push(updateData.source_path ?? null);
+  }
+
+  if (updateData.vector_status !== undefined) {
+    可更新字段.push("vector_status = ?");
+    参数列表.push(updateData.vector_status);
+  }
+
+  if (可更新字段.length === 0) {
+    throw new Error("更新知识片段失败：未提供可更新字段");
+  }
+
+  参数列表.push(new Date().toISOString(), fragmentId);
+  const 数据库 = await 获取数据库实例();
+  await 执行语句(
+    数据库,
+    `UPDATE knowledge_chunks
+     SET ${可更新字段.join(", ")}, updated_at = ?
+     WHERE id = ?`,
+    参数列表,
+  );
+
+  return getFragmentById(fragmentId);
+}
+
+/**
  * 删除指定文档关联的全部知识片段。
  * 参数：
  * - documentId：文档 ID
@@ -193,6 +298,26 @@ async function deleteFragmentsByDocumentId(documentId) {
   );
 
   return 删除结果.changes;
+}
+
+/**
+ * 删除单条知识片段。
+ * 参数：
+ * - fragmentId：片段 ID
+ * 返回值：
+ * - Promise<boolean>：删除成功返回 true
+ * 异常：
+ * - 当数据库删除失败时抛出错误
+ */
+async function deleteFragmentById(fragmentId) {
+  const 数据库 = await 获取数据库实例();
+  const 删除结果 = await 执行语句(
+    数据库,
+    "DELETE FROM knowledge_chunks WHERE id = ?",
+    [fragmentId],
+  );
+
+  return 删除结果.changes > 0;
 }
 
 /**
@@ -272,7 +397,10 @@ async function listFragments(options = {}) {
 module.exports = {
   createFragment,
   batchCreateFragments,
+  getFragmentById,
+  updateFragment,
   getFragmentsByDocumentId,
+  deleteFragmentById,
   deleteFragmentsByDocumentId,
   listFragments,
 };

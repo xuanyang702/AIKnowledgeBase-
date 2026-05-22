@@ -3,6 +3,8 @@ const {
   batchCreateFragments,
   getFragmentsByDocumentId,
   listFragments,
+  updateFragment,
+  deleteFragment,
   deleteFragmentsByDocumentId,
 } = require("../controllers/fragment.controller");
 const { 身份认证中间件 } = require("../middlewares/auth.middleware");
@@ -19,8 +21,10 @@ router.get("/document/:documentId", 创建角色中间件(["admin", "maintainer"
 
 // 管理员和维护人员可批量创建片段
 router.post("/", 创建角色中间件(["admin", "maintainer"]), batchCreateFragments);
+router.put("/:id", 创建角色中间件(["admin", "maintainer"]), updateFragment);
 
-// 仅管理员可删除指定文档下的全部片段
+// 仅管理员可删除片段
+router.delete("/:id", 创建角色中间件(["admin"]), deleteFragment);
 router.delete("/document/:documentId", 创建角色中间件(["admin"]), deleteFragmentsByDocumentId);
 
 module.exports = router;

@@ -10,6 +10,7 @@ import {
   Histogram,
   Management,
   Search,
+  Tickets,
   UserFilled,
 } from "@element-plus/icons-vue";
 import { useUserStore } from "../stores/user.store";
@@ -62,7 +63,7 @@ const 导航菜单列表 = computed(() => {
       title: "文档管理",
       description: "上传与维护知识文档",
       icon: Document,
-      route: "/",
+      route: "/documents",
       roles: ["admin", "maintainer"],
     },
     {
@@ -71,6 +72,14 @@ const 导航菜单列表 = computed(() => {
       description: "维护树形知识分类",
       icon: FolderOpened,
       route: "/categories",
+      roles: ["admin", "maintainer"],
+    },
+    {
+      key: "fragment",
+      title: "知识片段",
+      description: "维护核心检索片段数据",
+      icon: Tickets,
+      route: "/fragments",
       roles: ["admin", "maintainer"],
     },
     {
@@ -124,6 +133,14 @@ const 快捷入口列表 = computed(() => {
       tag: "结构管理",
     },
     {
+      title: "知识片段",
+      description: "维护知识片段正文、关键词提示与向量生成状态，是智能检索的核心数据源。",
+      icon: Tickets,
+      roles: ["admin", "maintainer"],
+      accent: "from-cyan-500/20 via-sky-500/10 to-transparent",
+      tag: "检索数据",
+    },
+    {
       title: "个人日志",
       description: "查看个人检索日志与日常使用记录，便于回溯历史操作。",
       icon: Histogram,
@@ -165,7 +182,7 @@ const 统计卡片列表 = computed(() => {
 });
 
 function 进入菜单(routePath, title) {
-  if (routePath === "/" || routePath === "/search" || routePath === "/categories") {
+  if (routePath === "/" || routePath === "/search" || routePath === "/categories" || routePath === "/documents" || routePath === "/fragments") {
     router.push(routePath);
     return;
   }
@@ -291,6 +308,10 @@ function 进入菜单(routePath, title) {
                 @click="进入菜单(
                   入口项.title === '智能检索'
                     ? '/search'
+                    : 入口项.title === '文档管理'
+                      ? '/documents'
+                    : 入口项.title === '知识片段'
+                      ? '/fragments'
                     : 入口项.title === '分类管理'
                       ? '/categories'
                       : '/',
