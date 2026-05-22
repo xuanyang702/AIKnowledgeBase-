@@ -7,6 +7,8 @@ const userRoutes = require("./routes/user.routes");
 const categoryRoutes = require("./routes/category.routes");
 const documentRoutes = require("./routes/document.routes");
 const fragmentRoutes = require("./routes/fragment.routes");
+const searchRoutes = require("./routes/search.routes");
+const searchLogRoutes = require("./routes/search-log.routes");
 
 dotenv.config();
 
@@ -45,6 +47,12 @@ app.use("/api/documents", documentRoutes);
 
 // 挂载知识片段业务接口
 app.use("/api/fragments", fragmentRoutes);
+
+// 挂载检索业务接口
+app.use("/api/search", searchRoutes);
+
+// 挂载检索日志业务接口
+app.use("/api/search-logs", searchLogRoutes);
 
 // 处理未匹配路由，统一返回中文提示
 app.use((req, res, next) => {

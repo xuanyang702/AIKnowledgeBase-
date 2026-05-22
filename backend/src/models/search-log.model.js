@@ -30,6 +30,11 @@ function 构建检索日志筛选条件(filters = {}) {
     参数列表.push(filters.search_mode);
   }
 
+  if (filters.category_id !== undefined) {
+    条件列表.push("category_id = ?");
+    参数列表.push(filters.category_id);
+  }
+
   if (filters.start_time !== undefined) {
     条件列表.push("created_at >= ?");
     参数列表.push(filters.start_time);
