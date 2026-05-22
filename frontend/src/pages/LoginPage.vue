@@ -84,20 +84,21 @@ async function 执行登录() {
 
 <template>
   <section
-    class="grid w-full max-w-6xl gap-8 overflow-hidden rounded-[2rem] border border-white/60 bg-white/80 shadow-2xl shadow-slate-300/40 backdrop-blur xl:grid-cols-[1.1fr_0.9fr]"
+    class="grid w-full max-w-7xl gap-0 overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-[0_32px_80px_rgba(15,23,42,0.12)] backdrop-blur xl:grid-cols-[1.08fr_0.92fr]"
   >
     <div
       class="relative overflow-hidden bg-slate-950 px-8 py-10 text-white sm:px-10 lg:px-12 lg:py-14"
     >
-      <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.28),_transparent_38%),radial-gradient(circle_at_bottom_right,_rgba(59,130,246,0.22),_transparent_30%)]" />
-      <div class="absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,0.16)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.16)_1px,transparent_1px)] [background-size:28px_28px]" />
+      <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.24),_transparent_32%),radial-gradient(circle_at_bottom_right,_rgba(16,185,129,0.18),_transparent_30%)]" />
+      <div class="absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,0.14)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.14)_1px,transparent_1px)] [background-size:26px_26px]" />
+      <div class="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/8 to-transparent" />
 
       <div class="relative z-10 flex h-full flex-col justify-between">
         <div>
-          <span class="inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-1 text-xs tracking-[0.24em] text-slate-200">
+          <span class="inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-1 text-[11px] tracking-[0.28em] text-slate-200">
             AI OPEN PLATFORM
           </span>
-          <h1 class="mt-6 text-3xl font-semibold leading-tight sm:text-4xl">
+          <h1 class="mt-6 max-w-xl text-3xl font-semibold leading-tight sm:text-4xl lg:text-[2.75rem]">
             AI知识库技术支持系统
           </h1>
           <p class="mt-5 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
@@ -107,19 +108,19 @@ async function 执行登录() {
         </div>
 
         <div class="mt-10 grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
-          <article class="rounded-2xl border border-white/10 bg-white/8 p-5 backdrop-blur-sm">
+          <article class="rounded-[1.5rem] border border-white/10 bg-white/8 p-5 backdrop-blur-sm">
             <p class="text-sm font-semibold">统一知识入口</p>
             <p class="mt-2 text-xs leading-6 text-slate-300">
               聚合常见问题、接口说明与知识片段，降低口径分散带来的沟通成本。
             </p>
           </article>
-          <article class="rounded-2xl border border-white/10 bg-white/8 p-5 backdrop-blur-sm">
+          <article class="rounded-[1.5rem] border border-white/10 bg-white/8 p-5 backdrop-blur-sm">
             <p class="text-sm font-semibold">混合检索</p>
             <p class="mt-2 text-xs leading-6 text-slate-300">
               结合全文与向量检索能力，兼顾术语精确命中与语义召回效果。
             </p>
           </article>
-          <article class="rounded-2xl border border-white/10 bg-white/8 p-5 backdrop-blur-sm">
+          <article class="rounded-[1.5rem] border border-white/10 bg-white/8 p-5 backdrop-blur-sm">
             <p class="text-sm font-semibold">分级角色权限</p>
             <p class="mt-2 text-xs leading-6 text-slate-300">
               基于管理员、维护人员、普通用户三类角色执行统一访问控制。
@@ -129,13 +130,13 @@ async function 执行登录() {
       </div>
     </div>
 
-    <div class="flex items-center px-6 py-8 sm:px-10 lg:px-12 lg:py-14">
+    <div class="flex items-center bg-white/88 px-6 py-8 sm:px-10 lg:px-12 lg:py-14">
       <div class="w-full">
         <div class="mb-8">
-          <p class="text-sm font-medium tracking-[0.2em] text-slate-400">
+          <p class="text-sm font-medium tracking-[0.22em] text-slate-400">
             SIGN IN
           </p>
-          <h2 class="mt-3 text-3xl font-semibold text-slate-900">
+          <h2 class="mt-3 text-3xl font-semibold text-slate-900 lg:text-[2.4rem]">
             登录系统
           </h2>
           <p class="mt-3 text-sm leading-6 text-slate-500">
@@ -149,23 +150,26 @@ async function 执行登录() {
           :rules="表单校验规则"
           label-position="top"
           size="large"
-          class="space-y-2"
+          class="rounded-[1.75rem] border border-slate-200/80 bg-slate-50/80 p-5 shadow-inner shadow-white sm:p-6"
         >
           <el-form-item
             label="用户名"
             prop="username"
+            class="!mb-5"
           >
             <el-input
               v-model="表单数据.username"
               placeholder="请输入用户名"
               :prefix-icon="User"
               clearable
+              class="login-input"
             />
           </el-form-item>
 
           <el-form-item
             label="密码"
             prop="password"
+            class="!mb-4"
           >
             <el-input
               v-model="表单数据.password"
@@ -173,14 +177,15 @@ async function 执行登录() {
               placeholder="请输入密码"
               :prefix-icon="Lock"
               show-password
+              class="login-input"
               @keyup.enter="执行登录"
             />
           </el-form-item>
 
-          <el-form-item class="!mb-2 !mt-6">
+          <el-form-item class="!mb-1 !mt-6">
             <el-button
               type="primary"
-              class="!h-12 !w-full !rounded-xl !border-0 !bg-slate-950 !text-base !font-semibold hover:!bg-slate-800"
+              class="!h-12 !w-full !rounded-xl !border-0 !bg-slate-950 !text-base !font-semibold !shadow-[0_18px_30px_rgba(15,23,42,0.18)] hover:!bg-slate-800"
               :loading="提交中"
               :disabled="提交中"
               @click="执行登录"
@@ -206,3 +211,15 @@ async function 执行登录() {
     </div>
   </section>
 </template>
+
+<style scoped>
+:deep(.login-input .el-input__wrapper) {
+  border-radius: 0.95rem;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.22) inset;
+  min-height: 3rem;
+}
+
+:deep(.login-input .el-input__wrapper.is-focus) {
+  box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.72) inset;
+}
+</style>

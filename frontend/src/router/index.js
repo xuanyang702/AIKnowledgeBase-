@@ -2,6 +2,8 @@ import { createRouter, createWebHistory } from "vue-router";
 import LoginPage from "../pages/LoginPage.vue";
 import RegisterPage from "../pages/RegisterPage.vue";
 import HomePage from "../pages/HomePage.vue";
+import SearchPage from "../pages/SearchPage.vue";
+import CategoryPage from "../pages/CategoryPage.vue";
 import { 注册权限守卫 } from "../guards/permission.guard";
 
 const routes = [
@@ -29,6 +31,26 @@ const routes = [
       title: "首页",
       requiresAuth: true,
       roles: ["admin", "maintainer", "consumer"],
+    },
+  },
+  {
+    path: "/search",
+    name: "智能检索页",
+    component: SearchPage,
+    meta: {
+      title: "智能检索",
+      requiresAuth: true,
+      roles: ["admin", "maintainer", "consumer"],
+    },
+  },
+  {
+    path: "/categories",
+    name: "分类管理页",
+    component: CategoryPage,
+    meta: {
+      title: "分类管理",
+      requiresAuth: true,
+      roles: ["admin", "maintainer"],
     },
   },
 ];
