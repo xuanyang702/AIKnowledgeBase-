@@ -145,6 +145,61 @@ async function registerUser(req, res) {
 }
 
 /**
+ * 管理员创建用户。
+ * 参数：
+ * - req.body.username：用户名
+ * - req.body.password：明文密码
+ * - req.body.display_name：显示名称
+ * - req.body.status：账号状态，可选
+ * - req.body.role_keys：角色数组，可选
+ * 返回值：
+ * - 标准 JSON 响应，返回创建后的用户信息
+ * 异常：
+ * - 参数非法、用户名重复或数据库写入失败时返回中文错误
+ */
+async function adminCreateUser(req, res) {
+  try {
+    const {
+      username,
+      password,
+      display_name,
+      status = "active",
+      role_keys = ["consumer"],
+    } = req.body || {};
+
+    if (!username || !password || !display_name) {
+      返回失败(res, "用户名、密码和显示名称不能为空");
+      return;
+    }
+
+    if (!Array.isArray(role_keys) || role_keys.length === 0) {
+      返回失败(res, "角色列表不能为空");
+      return;
+    }
+
+    const 已存在用户 = await 用户模型.getUserByUsername(username);
+    if (已存在用户) {
+      返回失败(res, "用户名已存在", 409);
+      return;
+    }
+
+    const 新用户 = await 用户模型.createUser({
+      username,
+      password,
+      display_name,
+      status,
+    });
+
+    await 写入用户角色(新用户.id, role_keys);
+    const 用户输出 = await 组装用户输出(新用户);
+
+    返回成功(res, 用户输出, "创建用户成功", 201);
+  } catch (error) {
+    返回失败(res, error.message || "创建用户失败", 500);
+  }
+}
+
+/**
  * 用户登录。
  * 参数：
  * - req.body.username：用户名
@@ -271,17 +326,18 @@ async function listUsers(req, res) {
  * - req.params.id：目标用户 ID
  * - req.body.display_name：显示名称，可选
  * - req.body.status：用户状态，可选
- * - req.body.password：密码，可选
  * - req.body.role_keys：角色标识数组，可选
  * 返回值：
  * - 标准 JSON 响应，包含更新后的用户信息
  * 异常：
  * - 参数非法、用户不存在或更新失败时返回中文错误
+ * 说明：
+ * - 管理员用户管理接口不支持修改密码，密码修改不在本页面职责范围内
  */
 async function updateUser(req, res) {
   try {
     const userId = Number(req.params.id);
-    const { display_name, status, password, role_keys } = req.body || {};
+    const { display_name, status, role_keys } = req.body || {};
 
     const 已存在用户 = await 用户模型.getUserById(userId);
     if (!已存在用户) {
@@ -295,9 +351,6 @@ async function updateUser(req, res) {
     }
     if (status !== undefined) {
       更新字段.status = status;
-    }
-    if (password !== undefined) {
-      更新字段.password = password;
     }
 
     let 更新后用户 = 已存在用户;
@@ -348,6 +401,7 @@ async function deleteUser(req, res) {
 
 module.exports = {
   registerUser,
+  adminCreateUser,
   loginUser,
   getCurrentUser,
   listUsers,

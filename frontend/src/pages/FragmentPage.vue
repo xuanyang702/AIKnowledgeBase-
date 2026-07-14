@@ -156,7 +156,7 @@ const 导航菜单列表 = computed(() => {
       title: "个人日志",
       description: "查看个人检索日志",
       icon: Collection,
-      route: "",
+      route: "/search-logs",
       roles: ["admin", "maintainer", "consumer"],
     },
     {
@@ -164,7 +164,15 @@ const 导航菜单列表 = computed(() => {
       title: "用户权限",
       description: "管理角色与用户状态",
       icon: UserFilled,
-      route: "",
+      route: "/admin/users",
+      roles: ["admin"],
+    },
+    {
+      key: "admin-logs",
+      title: "全局日志",
+      description: "查看全部用户检索记录",
+      icon: Collection,
+      route: "/admin/search-logs",
       roles: ["admin"],
     },
   ];
@@ -436,80 +444,30 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="grid gap-6 xl:grid-cols-[18rem_minmax(0,1fr)]">
-    <aside class="overflow-hidden rounded-[2rem] border border-white/60 bg-slate-950 text-white shadow-[0_30px_70px_rgba(15,23,42,0.18)]">
-      <div class="relative h-full px-6 py-8">
-        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.22),_transparent_35%),radial-gradient(circle_at_bottom_right,_rgba(34,197,94,0.18),_transparent_30%)]" />
-        <div class="absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,0.16)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.16)_1px,transparent_1px)] [background-size:24px_24px]" />
+  <div class="crud-page">
+    <section class="crud-page-header">
+      <div>
+        <h2 class="crud-page-title">知识片段管理</h2>
+        <p class="crud-page-subtitle">
+          当前页面对管理员与维护员开放，新增或编辑片段后会回到向量待生成状态。
+        </p>
+      </div>
 
-        <div class="relative z-10">
-          <div class="rounded-2xl border border-white/10 bg-white/10 px-4 py-4 backdrop-blur">
-            <p class="text-xs tracking-[0.24em] text-slate-300">AI KNOWLEDGE BASE</p>
-            <h1 class="mt-3 text-2xl font-semibold text-white">知识片段管理</h1>
-            <p class="mt-3 text-sm leading-6 text-slate-300">
-              面向核心检索数据源维护知识片段，支持文档、分类筛选与正文编辑。
-            </p>
-          </div>
-
-          <nav class="mt-6 space-y-3">
-            <button
-              v-for="菜单项 in 导航菜单列表"
-              :key="菜单项.key"
-              type="button"
-              :class="[
-                'flex w-full items-start gap-4 rounded-2xl border px-4 py-4 text-left transition',
-                route.path === 菜单项.route
-                  ? 'border-cyan-300/40 bg-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                  : 'border-white/8 bg-white/6 hover:border-white/20 hover:bg-white/12'
-              ]"
-              @click="进入菜单(菜单项.route, 菜单项.title)"
-            >
-              <span class="mt-1 rounded-xl bg-white/12 p-2">
-                <el-icon size="18">
-                  <component :is="菜单项.icon" />
-                </el-icon>
-              </span>
-              <span class="min-w-0">
-                <span class="block text-sm font-semibold text-white">{{ 菜单项.title }}</span>
-                <span class="mt-1 block text-xs leading-5 text-slate-300">{{ 菜单项.description }}</span>
-              </span>
-            </button>
-          </nav>
+      <div class="crud-panel-soft px-5 py-4">
+        <p class="text-sm font-medium text-[#6b86aa]">当前可用角色</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <el-tag
+            v-for="角色 in 当前角色列表"
+            :key="角色"
+            type="info"
+          >
+            {{ 角色 }}
+          </el-tag>
         </div>
       </div>
-    </aside>
+    </section>
 
-    <div class="space-y-6">
-      <header class="overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-[0_24px_60px_rgba(148,163,184,0.18)]">
-        <div class="grid gap-6 px-6 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:px-10">
-          <div>
-            <p class="text-sm font-medium uppercase tracking-[0.22em] text-slate-400">
-              FRAGMENT CENTER
-            </p>
-            <h2 class="mt-3 text-3xl font-semibold text-slate-900 sm:text-4xl">
-              欢迎进入知识片段管理，{{ 当前用户名称 }}
-            </h2>
-            <p class="mt-4 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
-              当前页面对管理员与维护员开放，新增或编辑片段会默认回到向量待生成状态，以便后端重新生成向量。
-            </p>
-          </div>
-
-          <div class="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-            <p class="text-sm font-medium text-slate-500">当前可用角色</p>
-            <div class="mt-4 flex flex-wrap gap-2">
-              <span
-                v-for="角色 in 当前角色列表"
-                :key="角色"
-                class="rounded-full bg-slate-900 px-3 py-1 text-xs font-medium text-white"
-              >
-                {{ 角色 }}
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <section class="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-[0_24px_60px_rgba(148,163,184,0.18)] sm:p-8">
+    <section class="crud-panel p-6 sm:p-8">
         <div class="grid gap-4 xl:grid-cols-[1fr_1fr_auto]">
           <el-select
             v-model="筛选条件.document_id"
@@ -666,8 +624,7 @@ onMounted(async () => {
             @size-change="处理每页数量变更"
           />
         </div>
-      </section>
-    </div>
+    </section>
 
     <el-dialog
       v-model="弹窗可见"
@@ -813,7 +770,7 @@ onMounted(async () => {
         </div>
       </template>
     </el-dialog>
-  </section>
+  </div>
 </template>
 
 <style scoped>

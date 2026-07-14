@@ -1,6 +1,7 @@
 const express = require("express");
 const {
   registerUser,
+  adminCreateUser,
   loginUser,
   getCurrentUser,
   listUsers,
@@ -21,6 +22,7 @@ router.get("/me", 身份认证中间件, getCurrentUser);
 
 // 管理员用户管理接口
 router.get("/", 身份认证中间件, 创建角色中间件(["admin"]), listUsers);
+router.post("/", 身份认证中间件, 创建角色中间件(["admin"]), adminCreateUser);
 router.put("/:id", 身份认证中间件, 创建角色中间件(["admin"]), updateUser);
 router.delete("/:id", 身份认证中间件, 创建角色中间件(["admin"]), deleteUser);
 

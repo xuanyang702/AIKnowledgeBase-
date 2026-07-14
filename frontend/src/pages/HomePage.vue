@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import {
   Collection,
@@ -16,7 +16,6 @@ import {
 import { useUserStore } from "../stores/user.store";
 
 const router = useRouter();
-const route = useRoute();
 const 用户状态仓库 = useUserStore();
 
 const 角色名称映射 = {
@@ -39,7 +38,6 @@ const 当前角色列表 = computed(() => {
   return (用户状态仓库.角色列表 || []).map((角色) => 角色名称映射[角色] || 角色);
 });
 
-// 侧边导航按角色控制可见性，仅绑定当前可用的基础路由。
 const 导航菜单列表 = computed(() => {
   const 原始菜单 = [
     {
@@ -49,6 +47,7 @@ const 导航菜单列表 = computed(() => {
       icon: Management,
       route: "/",
       roles: ["admin", "maintainer", "consumer"],
+      color: "var(--crud-app-blue)",
     },
     {
       key: "search",
@@ -57,6 +56,7 @@ const 导航菜单列表 = computed(() => {
       icon: Search,
       route: "/search",
       roles: ["admin", "maintainer", "consumer"],
+      color: "var(--crud-app-cyan)",
     },
     {
       key: "document",
@@ -65,6 +65,7 @@ const 导航菜单列表 = computed(() => {
       icon: Document,
       route: "/documents",
       roles: ["admin", "maintainer"],
+      color: "var(--crud-app-orange)",
     },
     {
       key: "category",
@@ -73,6 +74,7 @@ const 导航菜单列表 = computed(() => {
       icon: FolderOpened,
       route: "/categories",
       roles: ["admin", "maintainer"],
+      color: "var(--crud-app-teal)",
     },
     {
       key: "fragment",
@@ -81,22 +83,34 @@ const 导航菜单列表 = computed(() => {
       icon: Tickets,
       route: "/fragments",
       roles: ["admin", "maintainer"],
+      color: "var(--crud-app-violet)",
     },
     {
       key: "logs",
       title: "个人日志",
       description: "查看个人检索日志",
       icon: Collection,
-      route: "/",
+      route: "/search-logs",
       roles: ["admin", "maintainer", "consumer"],
+      color: "var(--crud-app-green)",
     },
     {
       key: "users",
       title: "用户权限",
       description: "管理角色与用户状态",
       icon: UserFilled,
-      route: "/",
+      route: "/admin/users",
       roles: ["admin"],
+      color: "var(--crud-app-indigo)",
+    },
+    {
+      key: "admin-logs",
+      title: "全局日志",
+      description: "查看全部用户检索记录",
+      icon: Histogram,
+      route: "/admin/search-logs",
+      roles: ["admin"],
+      color: "var(--crud-app-amber)",
     },
   ];
 
@@ -105,84 +119,115 @@ const 导航菜单列表 = computed(() => {
   });
 });
 
-// 快捷入口卡片保持和角色权限同步。
-const 快捷入口列表 = computed(() => {
-  const 原始入口 = [
-    {
-      title: "智能检索",
-      description: "快速进入统一知识检索入口，定位接口问题、错误码与排障信息。",
-      icon: Search,
-      roles: ["admin", "maintainer", "consumer"],
-      accent: "from-sky-500/20 via-cyan-500/10 to-transparent",
-      tag: "常用功能",
-    },
-    {
-      title: "文档管理",
-      description: "维护知识文档、处理结果与片段信息，适合管理员与维护员使用。",
-      icon: Document,
-      roles: ["admin", "maintainer"],
-      accent: "from-emerald-500/20 via-lime-500/10 to-transparent",
-      tag: "内容维护",
-    },
-    {
-      title: "分类管理",
-      description: "维护树形分类结构，统一知识组织方式与归档口径。",
-      icon: FolderOpened,
-      roles: ["admin", "maintainer"],
-      accent: "from-violet-500/20 via-fuchsia-500/10 to-transparent",
-      tag: "结构管理",
-    },
-    {
-      title: "知识片段",
-      description: "维护知识片段正文、关键词提示与向量生成状态，是智能检索的核心数据源。",
-      icon: Tickets,
-      roles: ["admin", "maintainer"],
-      accent: "from-cyan-500/20 via-sky-500/10 to-transparent",
-      tag: "检索数据",
-    },
-    {
-      title: "个人日志",
-      description: "查看个人检索日志与日常使用记录，便于回溯历史操作。",
-      icon: Histogram,
-      roles: ["admin", "maintainer", "consumer"],
-      accent: "from-amber-500/20 via-orange-500/10 to-transparent",
-      tag: "使用记录",
-    },
-  ];
-
-  return 原始入口.filter((入口项) => {
-    return 入口项.roles.some((角色) => 用户状态仓库.角色列表.includes(角色));
-  });
-});
-
 const 统计卡片列表 = computed(() => {
   return [
     {
-      title: "知识文档总量",
+      title: "知识文档",
       value: "128",
       unit: "份",
-      description: "用于展示知识文档规模的统计占位。",
       icon: Document,
+      progress: "30%",
+      description: "当前知识文档已完成基础整理和导入。",
+      color: "var(--crud-app-blue)",
     },
     {
-      title: "知识片段总量",
+      title: "知识片段",
       value: "1,024",
       unit: "条",
-      description: "用于展示知识片段规模的统计占位。",
       icon: DataAnalysis,
+      progress: "2 分",
+      description: "语义切分与索引构建状态可供后续接入真实数据。",
+      color: "var(--crud-app-green)",
     },
     {
-      title: "检索日志总量",
+      title: "检索记录",
       value: "256",
       unit: "次",
-      description: "用于展示系统日志规模的统计占位。",
       icon: Collection,
+      progress: "1 场",
+      description: "系统正在积累用户检索行为，便于后续优化排序策略。",
+      color: "var(--crud-app-orange)",
     },
   ];
 });
 
+const 常用事项列表 = computed(() => {
+  return [
+    {
+      title: "优先检查新导入文档的分类归属",
+      description: "建议在文档管理页完成上传后，立即核对分类树映射与清洗结果。",
+      tag: "文档处理",
+      color: "var(--crud-app-red)",
+    },
+    {
+      title: "定期复核热门检索词与命中片段",
+      description: "可在个人日志或全局日志中回溯常见问题，统一术语与答案口径。",
+      tag: "检索优化",
+      color: "var(--crud-app-blue)",
+    },
+    {
+      title: "维护知识片段的摘要与关键词",
+      description: "核心片段建议补齐关键词和说明，提升全文检索和术语命中优先级。",
+      tag: "片段维护",
+      color: "var(--crud-app-orange)",
+    },
+    {
+      title: "管理员定期核查角色权限分配",
+      description: "用户管理页可统一查看角色状态，避免非目标账号访问维护能力。",
+      tag: "权限检查",
+      color: "var(--crud-app-teal)",
+    },
+  ];
+});
+
+const 系统提示列表 = computed(() => {
+  return [
+    "首页采用现有业务内容重排，不引入额外公告接口。",
+    "右侧面板保留系统说明与角色信息，便于统一知识库首页的信息层级。",
+    "后续如接入真实统计接口，可直接替换当前占位数字与说明。",
+    "退出登录入口保留在右上角账户下拉菜单中。",
+  ];
+});
+
+const 使用建议列表 = computed(() => {
+  return [
+    {
+      time: "10:30 - 11:30",
+      title: "先进入智能检索定位问题片段",
+      description: "适用于快速确认错误码、接口名或配置项。",
+    },
+    {
+      time: "13:30 - 14:30",
+      title: "再到文档管理核对原始资料",
+      description: "适用于维护员复核文档内容和语义切分结果。",
+    },
+    {
+      time: "15:30 - 16:30",
+      title: "最后查看日志回溯检索行为",
+      description: "适用于管理员或维护员复盘高频问题。",
+    },
+  ];
+});
+
+const 顶部导航提示 = [
+  "首页",
+  "检索概览",
+  "知识分类",
+  "文档维护",
+  "日志追踪",
+];
+
 function 进入菜单(routePath, title) {
-  if (routePath === "/" || routePath === "/search" || routePath === "/categories" || routePath === "/documents" || routePath === "/fragments") {
+  if (
+    routePath === "/"
+    || routePath === "/search"
+    || routePath === "/categories"
+    || routePath === "/documents"
+    || routePath === "/fragments"
+    || routePath === "/search-logs"
+    || routePath === "/admin/search-logs"
+    || routePath === "/admin/users"
+  ) {
     router.push(routePath);
     return;
   }
@@ -192,169 +237,221 @@ function 进入菜单(routePath, title) {
 </script>
 
 <template>
-  <section class="grid gap-6 xl:grid-cols-[17rem_minmax(0,1fr)]">
-    <aside class="overflow-hidden rounded-[2rem] border border-white/60 bg-slate-950 text-white shadow-[0_30px_70px_rgba(15,23,42,0.18)]">
-      <div class="relative h-full px-6 py-8">
-        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.22),_transparent_35%),radial-gradient(circle_at_bottom_right,_rgba(34,197,94,0.18),_transparent_30%)]" />
-        <div class="absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,0.16)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.16)_1px,transparent_1px)] [background-size:24px_24px]" />
+  <div class="home-dashboard">
+    <section class="home-hero">
+      <div class="home-hero-cloud" />
+      <div class="home-hero-body">
+        <p class="home-hero-label">系统管理员，您好</p>
+        <h2 class="home-hero-title">欢迎进入 AI 开放平台知识库系统</h2>
+        <p class="home-hero-subtitle">
+          当前登录账号为 {{ 当前用户名 }}，展示名称为 {{ 当前用户名称 }}。
+          你可以通过下方应用入口进入检索、文档、分类与日志模块。
+        </p>
+      </div>
+    </section>
 
-        <div class="relative z-10">
-          <div class="rounded-2xl border border-white/10 bg-white/10 px-4 py-4 backdrop-blur">
-            <p class="text-xs tracking-[0.24em] text-slate-300">AI KNOWLEDGE BASE</p>
-            <h1 class="mt-3 text-2xl font-semibold text-white">后台首页</h1>
-            <p class="mt-3 text-sm leading-6 text-slate-300">
-              基于角色权限展示可访问模块，统一承载知识检索与管理入口。
-            </p>
-          </div>
+    <section class="home-breadcrumb-strip crud-panel">
+      <span
+        v-for="(提示项, 索引) in 顶部导航提示"
+        :key="提示项"
+        :class="['home-breadcrumb-item', { 'is-active': 索引 === 0 }]"
+      >
+        {{ 提示项 }}
+      </span>
+    </section>
 
-          <nav class="mt-6 space-y-3">
-            <button
-              v-for="菜单项 in 导航菜单列表"
-              :key="菜单项.key"
-              type="button"
-              :class="[
-                'flex w-full items-start gap-4 rounded-2xl border px-4 py-4 text-left transition',
-                route.path === 菜单项.route
-                  ? 'border-cyan-300/40 bg-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                  : 'border-white/8 bg-white/6 hover:border-white/20 hover:bg-white/12'
-              ]"
-              @click="进入菜单(菜单项.route, 菜单项.title)"
-            >
-              <span class="mt-1 rounded-xl bg-white/12 p-2">
-                <el-icon size="18">
-                  <component :is="菜单项.icon" />
-                </el-icon>
-              </span>
-              <span class="min-w-0">
-                <span class="block text-sm font-semibold text-white">{{ 菜单项.title }}</span>
-                <span class="mt-1 block text-xs leading-5 text-slate-300">{{ 菜单项.description }}</span>
-              </span>
-            </button>
-          </nav>
+    <section class="home-block crud-panel">
+      <div class="home-block-head">
+        <div>
+          <h3 class="home-block-title">应用中心</h3>
+          <p class="home-block-subtitle">根据当前角色展示可访问的核心模块入口。</p>
         </div>
       </div>
-    </aside>
 
-    <div class="space-y-6">
-      <header class="overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-[0_24px_60px_rgba(148,163,184,0.18)]">
-        <div class="grid gap-6 px-6 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:px-10">
-          <div>
-            <p class="text-sm font-medium uppercase tracking-[0.22em] text-slate-400">
-              DASHBOARD
-            </p>
-            <h2 class="mt-3 text-3xl font-semibold text-slate-900 sm:text-4xl">
-              欢迎回来，{{ 当前用户名称 }}
-            </h2>
-            <p class="mt-4 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
-              当前已进入 AI 知识库系统首页，你可以从左侧导航或下方快捷入口进入对应功能模块。
-            </p>
+      <div class="home-app-grid">
+        <button
+          v-for="入口项 in 导航菜单列表"
+          :key="入口项.key"
+          type="button"
+          class="home-app-card"
+          @click="进入菜单(入口项.route, 入口项.title)"
+        >
+          <span class="home-app-icon" :style="{ backgroundColor: 入口项.color }">
+            <el-icon size="22">
+              <component :is="入口项.icon" />
+            </el-icon>
+          </span>
+          <span class="home-app-name">{{ 入口项.title }}</span>
+          <span class="home-app-desc">{{ 入口项.description }}</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="home-dashboard-main">
+      <div class="home-dashboard-left">
+        <article class="home-block crud-panel">
+          <div class="home-block-head">
+            <div>
+              <h3 class="home-block-title">待办事项统计</h3>
+              <p class="home-block-subtitle">当前为首页概览占位，可在后续阶段接入真实统计接口。</p>
+            </div>
           </div>
 
-          <div class="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-            <p class="text-sm font-medium text-slate-500">当前登录信息</p>
-            <dl class="mt-4 space-y-4">
-              <div>
-                <dt class="text-xs uppercase tracking-[0.18em] text-slate-400">登录账号</dt>
-                <dd class="mt-1 text-sm font-semibold text-slate-900">{{ 当前用户名 }}</dd>
+          <div class="home-metrics">
+            <div
+              v-for="统计项 in 统计卡片列表"
+              :key="统计项.title"
+                class="home-metric-card"
+            >
+              <div class="home-metric-progress" :style="{ borderColor: 统计项.color }">
+                <span>{{ 统计项.progress }}</span>
               </div>
-              <div>
-                <dt class="text-xs uppercase tracking-[0.18em] text-slate-400">所属角色</dt>
-                <dd class="mt-1 flex flex-wrap gap-2">
-                  <span
-                    v-for="角色 in 当前角色列表"
-                    :key="角色"
-                    class="rounded-full bg-slate-900 px-3 py-1 text-xs font-medium text-white"
-                  >
-                    {{ 角色 }}
-                  </span>
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-      </header>
-
-      <section class="space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-xl font-semibold text-slate-900">核心功能快捷入口</h3>
-            <p class="mt-1 text-sm text-slate-500">根据当前角色展示常用功能入口。</p>
-          </div>
-        </div>
-
-        <div class="grid gap-5 md:grid-cols-2 2xl:grid-cols-4">
-          <article
-            v-for="入口项 in 快捷入口列表"
-            :key="入口项.title"
-            class="group relative overflow-hidden rounded-[1.75rem] border border-white/70 bg-white p-6 shadow-lg shadow-slate-200/60 transition hover:-translate-y-1 hover:shadow-[0_24px_50px_rgba(148,163,184,0.24)]"
-          >
-            <div :class="`absolute inset-0 bg-gradient-to-br ${入口项.accent}`" />
-            <div class="relative z-10">
-              <div class="flex items-center justify-between">
-                <span class="rounded-full bg-slate-900 px-3 py-1 text-xs font-medium text-white">
-                  {{ 入口项.tag }}
-                </span>
-                <span class="rounded-2xl bg-white/90 p-3 shadow-sm">
-                  <el-icon size="20">
-                    <component :is="入口项.icon" />
+              <div class="home-metric-copy">
+                <div class="home-metric-top">
+                  <p class="home-metric-name">{{ 统计项.title }}</p>
+                  <el-icon class="home-metric-icon" size="18">
+                    <component :is="统计项.icon" />
                   </el-icon>
-                </span>
+                </div>
+                <p class="home-metric-value">
+                  {{ 统计项.value }}<small>{{ 统计项.unit }}</small>
+                </p>
+                <p class="home-metric-desc">{{ 统计项.description }}</p>
               </div>
-              <h4 class="mt-6 text-xl font-semibold text-slate-900">{{ 入口项.title }}</h4>
-              <p class="mt-3 text-sm leading-6 text-slate-600">{{ 入口项.description }}</p>
-              <el-button
-                text
-                class="!mt-5 !px-0 !text-sky-600 hover:!text-sky-500"
-                @click="进入菜单(
-                  入口项.title === '智能检索'
-                    ? '/search'
-                    : 入口项.title === '文档管理'
-                      ? '/documents'
-                    : 入口项.title === '知识片段'
-                      ? '/fragments'
-                    : 入口项.title === '分类管理'
-                      ? '/categories'
-                      : '/',
-                  入口项.title,
-                )"
+            </div>
+          </div>
+        </article>
+
+        <div class="home-lower-grid">
+          <article class="home-block crud-panel">
+            <div class="home-block-head">
+              <div>
+                <h3 class="home-block-title">待办事项</h3>
+                <p class="home-block-subtitle">使用现有首页说明内容重排，帮助快速进入常见操作。</p>
+              </div>
+            </div>
+
+            <div class="home-todo-list">
+              <article
+                v-for="事项 in 常用事项列表"
+                :key="事项.title"
+                class="home-todo-item"
               >
-                进入模块
-              </el-button>
+                <span class="home-todo-dot" :style="{ backgroundColor: 事项.color }" />
+                <div class="home-todo-body">
+                  <div class="home-todo-top">
+                    <h4>{{ 事项.title }}</h4>
+                    <span>{{ 事项.tag }}</span>
+                  </div>
+                  <p>{{ 事项.description }}</p>
+                </div>
+              </article>
             </div>
           </article>
-        </div>
-      </section>
 
-      <section class="space-y-4">
-        <div>
-          <h3 class="text-xl font-semibold text-slate-900">知识库基础数据概览</h3>
-          <p class="mt-1 text-sm text-slate-500">当前为首页展示占位，后续可接入真实接口统计数据。</p>
-        </div>
-
-        <div class="grid gap-5 lg:grid-cols-3">
-          <article
-            v-for="统计项 in 统计卡片列表"
-            :key="统计项.title"
-            class="rounded-[1.75rem] border border-white/70 bg-white p-6 shadow-lg shadow-slate-200/60"
-          >
-            <div class="flex items-center justify-between">
+          <article class="home-block crud-panel">
+            <div class="home-block-head">
               <div>
-                <p class="text-sm font-medium text-slate-500">{{ 统计项.title }}</p>
-                <div class="mt-4 flex items-end gap-2">
-                  <span class="text-4xl font-semibold text-slate-900">{{ 统计项.value }}</span>
-                  <span class="pb-1 text-sm text-slate-400">{{ 统计项.unit }}</span>
+                <h3 class="home-block-title">分析概览</h3>
+                <p class="home-block-subtitle">通过占位统计与检索分布说明展示当前知识库使用概况。</p>
+              </div>
+            </div>
+
+            <div class="home-analysis">
+              <div class="home-analysis-ring">
+                <div class="home-analysis-ring-core">
+                  <strong>34</strong>
+                  <span>检索总数</span>
                 </div>
               </div>
-              <span class="rounded-2xl bg-slate-100 p-3 text-slate-700">
-                <el-icon size="20">
-                  <component :is="统计项.icon" />
-                </el-icon>
-              </span>
+              <div class="home-analysis-legend">
+                <div class="home-analysis-legend-item">
+                  <span class="home-analysis-chip is-blue" />
+                  <span>全文检索占比 23.41%</span>
+                </div>
+                <div class="home-analysis-legend-item">
+                  <span class="home-analysis-chip is-green" />
+                  <span>语义检索占比 22.41%</span>
+                </div>
+                <div class="home-analysis-legend-item">
+                  <span class="home-analysis-chip is-orange" />
+                  <span>混合检索占比 22.41%</span>
+                </div>
+                <div class="home-analysis-legend-item">
+                <span class="home-analysis-chip is-yellow" />
+                  <span>日志查询占比 22.41%</span>
+                </div>
+              </div>
             </div>
-            <p class="mt-4 text-sm leading-6 text-slate-500">{{ 统计项.description }}</p>
           </article>
         </div>
-      </section>
-    </div>
-  </section>
+      </div>
+
+      <aside class="home-dashboard-right">
+        <article class="home-block crud-panel">
+          <div class="home-block-head">
+            <div>
+              <h3 class="home-block-title">通知公告</h3>
+              <p class="home-block-subtitle">使用当前用户与角色信息承接右侧信息面板。</p>
+            </div>
+          </div>
+
+          <div class="home-notice-list">
+            <div class="home-notice-user">
+              <div>
+                <strong>{{ 当前用户名称 }}</strong>
+                <span>账号：{{ 当前用户名 }}</span>
+              </div>
+              <div class="home-role-tags">
+                <el-tag
+                  v-for="角色 in 当前角色列表"
+                  :key="角色"
+                  type="primary"
+                  effect="plain"
+                >
+                  {{ 角色 }}
+                </el-tag>
+              </div>
+            </div>
+
+            <article
+              v-for="提示 in 系统提示列表"
+              :key="提示"
+              class="home-notice-item"
+            >
+              <div class="home-notice-copy">
+                <p>{{ 提示 }}</p>
+                <small>系统提示</small>
+              </div>
+              <span>查看</span>
+            </article>
+          </div>
+        </article>
+
+        <article class="home-block crud-panel">
+          <div class="home-block-head">
+            <div>
+              <h3 class="home-block-title">日程安排</h3>
+              <p class="home-block-subtitle">按时间线排版首页说明内容，保留参考图右下区域结构。</p>
+            </div>
+          </div>
+
+          <div class="home-timeline">
+            <article
+              v-for="建议 in 使用建议列表"
+              :key="建议.title"
+              class="home-timeline-item"
+            >
+              <div class="home-timeline-time">{{ 建议.time }}</div>
+              <div class="home-timeline-node" />
+              <div class="home-timeline-card">
+                <h4>{{ 建议.title }}</h4>
+                <p>{{ 建议.description }}</p>
+              </div>
+            </article>
+          </div>
+        </article>
+      </aside>
+    </section>
+  </div>
 </template>

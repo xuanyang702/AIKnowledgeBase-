@@ -1,4 +1,5 @@
 const 文档模型 = require("../models/document.model");
+const 文档服务 = require("../services/document.service");
 
 function 返回成功(res, data, message = "操作成功", statusCode = 200) {
   res.status(statusCode).json({
@@ -32,6 +33,25 @@ function 返回失败(res, message, statusCode = 400) {
  */
 async function createDocument(req, res) {
   try {
+    if (req.file) {
+      const { title, category_id } = req.body || {};
+
+      if (category_id === undefined || !String(category_id).trim()) {
+        返回失败(res, "分类不能为空");
+        return;
+      }
+
+      const 新文档 = await 文档服务.处理上传文档({
+        title,
+        category_id,
+        upload_user_id: req.user.id,
+        file: req.file,
+      });
+
+      返回成功(res, 新文档, "上传并处理文档成功", 201);
+      return;
+    }
+
     const {
       title,
       file_name,

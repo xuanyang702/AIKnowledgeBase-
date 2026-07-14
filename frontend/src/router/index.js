@@ -6,6 +6,9 @@ import SearchPage from "../pages/SearchPage.vue";
 import CategoryPage from "../pages/CategoryPage.vue";
 import DocumentPage from "../pages/DocumentPage.vue";
 import FragmentPage from "../pages/FragmentPage.vue";
+import SearchLogPage from "../pages/SearchLogPage.vue";
+import AdminSearchLogPage from "../pages/AdminSearchLogPage.vue";
+import UserManagePage from "../pages/UserManagePage.vue";
 import { 注册权限守卫 } from "../guards/permission.guard";
 
 const routes = [
@@ -73,6 +76,36 @@ const routes = [
       title: "知识片段管理",
       requiresAuth: true,
       roles: ["admin", "maintainer"],
+    },
+  },
+  {
+    path: "/search-logs",
+    name: "个人检索日志页",
+    component: SearchLogPage,
+    meta: {
+      title: "个人检索日志",
+      requiresAuth: true,
+      roles: ["admin", "maintainer", "consumer"],
+    },
+  },
+  {
+    path: "/admin/search-logs",
+    name: "全局日志管理页",
+    component: AdminSearchLogPage,
+    meta: {
+      title: "全局日志管理",
+      requiresAuth: true,
+      roles: ["admin"],
+    },
+  },
+  {
+    path: "/admin/users",
+    name: "用户管理页",
+    component: UserManagePage,
+    meta: {
+      title: "用户管理",
+      requiresAuth: true,
+      roles: ["admin"],
     },
   },
 ];

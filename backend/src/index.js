@@ -3,6 +3,7 @@ const cors = require("cors");
 const bodyParser = require("body-parser");
 const dotenv = require("dotenv");
 const { errorHandler } = require("./middlewares/errorHandler");
+const { 初始化数据库 } = require("./db/init");
 const userRoutes = require("./routes/user.routes");
 const categoryRoutes = require("./routes/category.routes");
 const documentRoutes = require("./routes/document.routes");
@@ -65,9 +66,16 @@ app.use((req, res, next) => {
 app.use(errorHandler);
 
 if (require.main === module) {
-  app.listen(port, () => {
-    console.log(`AI知识库后端服务已启动，监听端口：${port}`);
-  });
+  初始化数据库()
+    .then(() => {
+      app.listen(port, () => {
+        console.log(`AI知识库后端服务已启动，监听端口：${port}`);
+      });
+    })
+    .catch((错误) => {
+      console.error(`后端启动失败：${错误.message}`);
+      process.exit(1);
+    });
 }
 
 module.exports = app;

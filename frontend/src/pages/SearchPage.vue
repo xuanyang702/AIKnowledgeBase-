@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import {
@@ -22,10 +22,18 @@ const 用户状态仓库 = useUserStore();
 const 提交中 = ref(false);
 const 已执行检索 = ref(false);
 const 检索结果列表 = ref([]);
+const 检索引导卡片 = ref(null);
+const 分类选项列表 = ref([]);
+const 分类加载中 = ref(false);
+const 检索统计 = reactive({
+  total: 0,
+  latency_ms: 0,
+});
 
-// 检索条件仅保留关键词输入，当前阶段不扩展更多筛选项。
 const 检索表单 = reactive({
   query_text: "",
+  search_mode: "hybrid",
+  category_id: "",
 });
 
 const 角色名称映射 = {
@@ -42,6 +50,29 @@ const 当前用户名称 = computed(() => {
 
 const 当前角色列表 = computed(() => {
   return (用户状态仓库.角色列表 || []).map((角色) => 角色名称映射[角色] || 角色);
+});
+
+const 检索模式选项列表 = [
+  {
+    label: "混合检索",
+    value: "hybrid",
+    description: "综合全文命中与语义召回，适合默认场景",
+  },
+  {
+    label: "全文检索",
+    value: "fts",
+    description: "优先匹配错误码、接口名、关键词等精确术语",
+  },
+  {
+    label: "向量检索",
+    value: "vector",
+    description: "适合自然语言问题与语义近似查询",
+  },
+];
+
+const 当前检索模式说明 = computed(() => {
+  return 检索模式选项列表.find((模式项) => 模式项.value === 检索表单.search_mode)
+    ?.description || "统一知识检索入口";
 });
 
 // 页面侧边导航与首页保持统一语义，但仅对已接入路由执行真实跳转。
@@ -92,7 +123,7 @@ const 导航菜单列表 = computed(() => {
       title: "个人日志",
       description: "查看个人检索日志",
       icon: Collection,
-      route: "",
+      route: "/search-logs",
       roles: ["admin", "maintainer", "consumer"],
     },
     {
@@ -100,7 +131,15 @@ const 导航菜单列表 = computed(() => {
       title: "用户权限",
       description: "管理角色与用户状态",
       icon: UserFilled,
-      route: "",
+      route: "/admin/users",
+      roles: ["admin"],
+    },
+    {
+      key: "admin-logs",
+      title: "全局日志",
+      description: "查看全部用户检索记录",
+      icon: Collection,
+      route: "/admin/search-logs",
       roles: ["admin"],
     },
   ];
@@ -127,6 +166,100 @@ function 格式化得分(score) {
   return score.toFixed(3);
 }
 
+function 获取模式标签文本(模式值) {
+  return 检索模式选项列表.find((模式项) => 模式项.value === 模式值)?.label || "未知模式";
+}
+
+function 获取主得分标签(结果项) {
+  if (检索表单.search_mode === "fts") {
+    return "全文得分";
+  }
+
+  if (检索表单.search_mode === "vector") {
+    return "向量得分";
+  }
+
+  return "综合得分";
+}
+
+function 获取主得分值(结果项) {
+  if (检索表单.search_mode === "fts") {
+    return 结果项.fts_score;
+  }
+
+  if (检索表单.search_mode === "vector") {
+    return 结果项.vector_score;
+  }
+
+  return 结果项.final_score;
+}
+
+function 获取分类名称(categoryId) {
+  return 分类选项列表.value.find((分类项) => 分类项.id === categoryId)?.category_name || "未分类";
+}
+
+function 获取引导分组列表() {
+  if (!检索引导卡片.value) {
+    return [];
+  }
+
+  return [
+    {
+      key: "preparation",
+      title: "调用前准备",
+      items: 检索引导卡片.value.preparation || [],
+      references: 检索引导卡片.value.references?.preparation || [],
+    },
+    {
+      key: "authentication",
+      title: "鉴权方式",
+      items: 检索引导卡片.value.authentication || [],
+      references: 检索引导卡片.value.references?.authentication || [],
+    },
+    {
+      key: "call_steps",
+      title: "调用步骤",
+      items: 检索引导卡片.value.call_steps || [],
+      references: 检索引导卡片.value.references?.call_steps || [],
+    },
+    {
+      key: "result_query",
+      title: "结果查询",
+      items: 检索引导卡片.value.result_query || [],
+      references: 检索引导卡片.value.references?.result_query || [],
+    },
+    {
+      key: "common_errors",
+      title: "常见错误",
+      items: 检索引导卡片.value.common_errors || [],
+      references: 检索引导卡片.value.references?.common_errors || [],
+    },
+  ].filter((分组) => 分组.items.length > 0);
+}
+
+async function 获取分类选项() {
+  分类加载中.value = true;
+
+  try {
+    const 响应结果 = await http.get("/categories", {
+      params: {
+        page: 1,
+        page_size: 100,
+      },
+    });
+
+    分类选项列表.value = Array.isArray(响应结果.data?.list) ? 响应结果.data.list : [];
+  } catch (error) {
+    分类选项列表.value = [];
+    const 错误消息 = error?.response?.data?.message
+      || error?.message
+      || "查询分类列表失败";
+    ElMessage.error(错误消息);
+  } finally {
+    分类加载中.value = false;
+  }
+}
+
 async function 执行检索() {
   const 关键词 = 检索表单.query_text.trim();
 
@@ -143,8 +276,14 @@ async function 执行检索() {
   已执行检索.value = true;
 
   try {
-    const 响应结果 = await http.post("/search", {
+    const 接口路径映射 = {
+      hybrid: "/search/hybrid",
+      fts: "/search/fts",
+      vector: "/search/vector",
+    };
+    const 响应结果 = await http.post(接口路径映射[检索表单.search_mode] || "/search/hybrid", {
       query_text: 关键词,
+      category_id: 检索表单.category_id !== "" ? Number(检索表单.category_id) : undefined,
       page: 1,
       page_size: 10,
     });
@@ -152,6 +291,9 @@ async function 执行检索() {
     检索结果列表.value = Array.isArray(响应结果.data?.list)
       ? 响应结果.data.list
       : [];
+    检索引导卡片.value = 响应结果.data?.guide || null;
+    检索统计.total = Number(响应结果.data?.total || 0);
+    检索统计.latency_ms = Number(响应结果.data?.latency_ms || 0);
 
     if (检索结果列表.value.length === 0) {
       ElMessage.info("未检索到匹配结果");
@@ -160,6 +302,9 @@ async function 执行检索() {
     }
   } catch (error) {
     检索结果列表.value = [];
+    检索引导卡片.value = null;
+    检索统计.total = 0;
+    检索统计.latency_ms = 0;
     const 错误消息 = error?.response?.data?.message
       || error?.message
       || "检索请求失败，请稍后重试";
@@ -168,83 +313,60 @@ async function 执行检索() {
     提交中.value = false;
   }
 }
+
+onMounted(() => {
+  获取分类选项();
+});
 </script>
 
 <template>
-  <section class="grid gap-6 xl:grid-cols-[18rem_minmax(0,1fr)]">
-    <aside class="overflow-hidden rounded-[2rem] border border-white/60 bg-slate-950 text-white shadow-[0_30px_70px_rgba(15,23,42,0.18)]">
-      <div class="relative h-full px-6 py-8">
-        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.22),_transparent_35%),radial-gradient(circle_at_bottom_right,_rgba(34,197,94,0.18),_transparent_30%)]" />
-        <div class="absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,0.16)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.16)_1px,transparent_1px)] [background-size:24px_24px]" />
+  <div class="crud-page">
+    <section class="crud-page-header">
+      <div>
+        <h2 class="crud-page-title">智能检索</h2>
+        <p class="crud-page-subtitle">
+          欢迎使用智能检索，{{ 当前用户名称 }}。当前支持全文检索、向量检索和混合检索三种模式。
+        </p>
+      </div>
 
-        <div class="relative z-10">
-          <div class="rounded-2xl border border-white/10 bg-white/10 px-4 py-4 backdrop-blur">
-            <p class="text-xs tracking-[0.24em] text-slate-300">AI KNOWLEDGE BASE</p>
-            <h1 class="mt-3 text-2xl font-semibold text-white">智能检索</h1>
-            <p class="mt-3 text-sm leading-6 text-slate-300">
-              面向当前登录角色开放的统一知识检索入口，支持混合检索结果展示。
-            </p>
-          </div>
-
-          <nav class="mt-6 space-y-3">
-            <button
-              v-for="菜单项 in 导航菜单列表"
-              :key="菜单项.key"
-              type="button"
-              :class="[
-                'flex w-full items-start gap-4 rounded-2xl border px-4 py-4 text-left transition',
-                route.path === 菜单项.route
-                  ? 'border-cyan-300/40 bg-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                  : 'border-white/8 bg-white/6 hover:border-white/20 hover:bg-white/12'
-              ]"
-              @click="进入菜单(菜单项.route, 菜单项.title)"
-            >
-              <span class="mt-1 rounded-xl bg-white/12 p-2">
-                <el-icon size="18">
-                  <component :is="菜单项.icon" />
-                </el-icon>
-              </span>
-              <span class="min-w-0">
-                <span class="block text-sm font-semibold text-white">{{ 菜单项.title }}</span>
-                <span class="mt-1 block text-xs leading-5 text-slate-300">{{ 菜单项.description }}</span>
-              </span>
-            </button>
-          </nav>
+      <div class="crud-panel-soft px-5 py-4">
+        <p class="text-sm font-medium text-[#6b86aa]">当前可用角色</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <el-tag
+            v-for="角色 in 当前角色列表"
+            :key="角色"
+            type="info"
+          >
+            {{ 角色 }}
+          </el-tag>
         </div>
       </div>
-    </aside>
+    </section>
 
-    <div class="space-y-6">
-      <header class="overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-[0_24px_60px_rgba(148,163,184,0.18)]">
-        <div class="grid gap-6 px-6 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:px-10">
-          <div>
-            <p class="text-sm font-medium uppercase tracking-[0.22em] text-slate-400">
-              SEARCH CENTER
-            </p>
-            <h2 class="mt-3 text-3xl font-semibold text-slate-900 sm:text-4xl">
-              欢迎使用智能检索，{{ 当前用户名称 }}
-            </h2>
-            <p class="mt-4 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
-              输入关键词后将调用后端混合检索接口，返回匹配片段、所属文档与综合得分信息。
-            </p>
-          </div>
+    <section class="crud-panel p-6 sm:p-8">
+        <div class="mb-6 rounded-[1.4rem] border border-sky-100 bg-[linear-gradient(135deg,rgba(239,246,255,0.98),rgba(248,250,252,0.92))] p-5 shadow-[0_18px_32px_rgba(59,130,246,0.08)]">
+          <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div class="max-w-3xl">
+              <p class="text-xs font-semibold tracking-[0.18em] text-sky-600">SEARCH MODES</p>
+              <h3 class="mt-2 text-[1.2rem] font-semibold text-slate-900">按检索目的切换模式</h3>
+              <p class="mt-2 text-sm leading-7 text-slate-600">
+                混合检索适合作为默认入口；全文检索适合精确术语；向量检索适合自然语言问题和描述性查询。
+              </p>
+            </div>
 
-          <div class="rounded-3xl border border-slate-200 bg-slate-50 p-5">
-            <p class="text-sm font-medium text-slate-500">当前可用角色</p>
-            <div class="mt-4 flex flex-wrap gap-2">
-              <span
-                v-for="角色 in 当前角色列表"
-                :key="角色"
-                class="rounded-full bg-slate-900 px-3 py-1 text-xs font-medium text-white"
+            <div class="grid gap-3 sm:grid-cols-3">
+              <div
+                v-for="模式项 in 检索模式选项列表"
+                :key="模式项.value"
+                class="rounded-2xl border border-white/80 bg-white/80 px-4 py-3 shadow-sm"
               >
-                {{ 角色 }}
-              </span>
+                <p class="text-xs font-medium tracking-[0.14em] text-slate-400">{{ 模式项.label }}</p>
+                <p class="mt-2 text-sm font-semibold text-slate-800">{{ 模式项.description }}</p>
+              </div>
             </div>
           </div>
         </div>
-      </header>
 
-      <section class="rounded-[2rem] border border-white/70 bg-white/90 p-6 shadow-[0_24px_60px_rgba(148,163,184,0.18)] sm:p-8">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-end">
           <div class="min-w-0 flex-1">
             <label class="mb-3 block text-sm font-medium text-slate-600">
@@ -266,6 +388,46 @@ async function 执行检索() {
             </el-input>
           </div>
 
+          <div class="w-full lg:w-[15rem]">
+            <label class="mb-3 block text-sm font-medium text-slate-600">
+              检索模式
+            </label>
+            <el-select
+              v-model="检索表单.search_mode"
+              size="large"
+              class="w-full"
+            >
+              <el-option
+                v-for="模式项 in 检索模式选项列表"
+                :key="模式项.value"
+                :label="模式项.label"
+                :value="模式项.value"
+              />
+            </el-select>
+          </div>
+
+          <div class="w-full lg:w-[15rem]">
+            <label class="mb-3 block text-sm font-medium text-slate-600">
+              知识分类
+            </label>
+            <el-select
+              v-model="检索表单.category_id"
+              size="large"
+              clearable
+              filterable
+              :loading="分类加载中"
+              placeholder="全部分类"
+              class="w-full"
+            >
+              <el-option
+                v-for="分类项 in 分类选项列表"
+                :key="分类项.id"
+                :label="分类项.category_name"
+                :value="分类项.id"
+              />
+            </el-select>
+          </div>
+
           <el-button
             type="primary"
             size="large"
@@ -277,30 +439,113 @@ async function 执行检索() {
             开始检索
           </el-button>
         </div>
-      </section>
 
-      <section class="space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-xl font-semibold text-slate-900">检索结果</h3>
-            <p class="mt-1 text-sm text-slate-500">展示片段正文、归属文档与匹配得分信息。</p>
-          </div>
+        <div class="mt-8">
+          <h3 class="crud-page-title !text-[20px]">检索结果</h3>
+          <p class="crud-page-subtitle">
+            当前模式：{{ 获取模式标签文本(检索表单.search_mode) }}。{{ 当前检索模式说明 }}
+            <template v-if="已执行检索">
+              本次命中 {{ 检索统计.total }} 条，耗时 {{ 检索统计.latency_ms }} ms。
+            </template>
+          </p>
         </div>
+
+        <section
+          v-if="检索引导卡片"
+          class="mt-6 rounded-[1.6rem] border border-emerald-100 bg-[linear-gradient(135deg,rgba(236,253,245,0.96),rgba(248,250,252,0.96))] p-6 shadow-[0_18px_32px_rgba(16,185,129,0.08)]"
+        >
+          <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold tracking-[0.18em] text-emerald-600">BEGINNER GUIDE</p>
+              <h4 class="mt-2 text-[1.1rem] font-semibold text-slate-950">
+                {{ 检索引导卡片.title }}
+              </h4>
+              <p class="mt-3 text-sm leading-7 text-slate-700">
+                {{ 检索引导卡片.core_answer }}
+              </p>
+            </div>
+
+            <div class="grid min-w-[14rem] gap-3 rounded-2xl border border-white/80 bg-white/85 p-4 text-sm text-slate-600 shadow-sm">
+              <div class="flex items-center justify-between gap-3">
+                <span>平台提示</span>
+                <span class="font-semibold text-slate-900">{{ 检索引导卡片.platform_hint }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span>参考文档</span>
+                <span class="font-semibold text-slate-900">{{ 检索引导卡片.reference_document }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 rounded-2xl border border-emerald-100 bg-white/85 p-5">
+            <p class="text-sm font-semibold text-slate-900">建议阅读步骤</p>
+            <ol class="mt-3 space-y-3">
+              <li
+                v-for="(步骤, index) in 检索引导卡片.steps || []"
+                :key="`${index}-${步骤}`"
+                class="flex items-start gap-3 text-sm leading-7 text-slate-700"
+              >
+                <span class="mt-0.5 inline-flex h-6 w-6 flex-none items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white">
+                  {{ index + 1 }}
+                </span>
+                <span>{{ 步骤 }}</span>
+              </li>
+            </ol>
+          </div>
+
+          <div class="mt-5 grid gap-4 lg:grid-cols-2">
+            <article
+              v-for="分组 in 获取引导分组列表()"
+              :key="分组.key"
+              class="rounded-2xl border border-slate-200 bg-white/90 p-5"
+            >
+              <h5 class="text-sm font-semibold text-slate-900">{{ 分组.title }}</h5>
+              <ul class="mt-3 space-y-3">
+                <li
+                  v-for="(内容, index) in 分组.items"
+                  :key="`${分组.key}-${index}`"
+                  class="flex items-start gap-3 text-sm leading-7 text-slate-700"
+                >
+                  <span class="mt-[0.45rem] inline-block h-2 w-2 flex-none rounded-full bg-slate-400" />
+                  <span>{{ 内容 }}</span>
+                </li>
+              </ul>
+
+              <div
+                v-if="(分组.references || []).length > 0"
+                class="mt-4 rounded-xl border border-slate-100 bg-slate-50/80 p-3"
+              >
+                <p class="text-xs font-semibold tracking-[0.12em] text-slate-500">来源片段</p>
+                <ul class="mt-2 space-y-2">
+                  <li
+                    v-for="来源项 in 分组.references"
+                    :key="`${分组.key}-ref-${来源项.id}`"
+                    class="text-xs leading-6 text-slate-600"
+                  >
+                    <span class="font-medium text-slate-800">{{ 来源项.document_title }}</span>
+                    <span v-if="来源项.chunk_title"> · {{ 来源项.chunk_title }}</span>
+                    <span v-if="来源项.source_path"> · {{ 来源项.source_path }}</span>
+                  </li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </section>
 
         <el-empty
           v-if="已执行检索 && 检索结果列表.length === 0 && !提交中"
           description="暂无匹配结果，请尝试调整检索关键词"
-          class="rounded-[2rem] border border-dashed border-slate-300 bg-white/70 py-10"
+          class="mt-6 rounded-[14px] border border-dashed border-[var(--crud-card-border)] bg-white py-10"
         />
 
         <div
           v-else-if="检索结果列表.length > 0"
-          class="space-y-4"
+          class="mt-6 space-y-4"
         >
           <article
             v-for="结果项 in 检索结果列表"
             :key="结果项.id"
-            class="rounded-[1.75rem] border border-white/70 bg-white p-6 shadow-lg shadow-slate-200/60 transition hover:-translate-y-1 hover:shadow-[0_24px_50px_rgba(148,163,184,0.24)]"
+            class="crud-panel p-6"
           >
             <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div class="min-w-0 flex-1">
@@ -309,11 +554,29 @@ async function 执行检索() {
                     文档：{{ 结果项.document_title || "未知文档" }}
                   </span>
                   <span class="rounded-full bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">
-                    综合得分：{{ 格式化得分(结果项.final_score) }}
+                    {{ 获取主得分标签(结果项) }}：{{ 格式化得分(获取主得分值(结果项)) }}
+                  </span>
+                  <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+                    模式：{{ 获取模式标签文本(检索表单.search_mode) }}
+                  </span>
+                  <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+                    分类：{{ 获取分类名称(结果项.category_id) }}
                   </span>
                 </div>
+                <h4
+                  v-if="结果项.chunk_title"
+                  class="mt-4 text-base font-semibold text-slate-950"
+                >
+                  {{ 结果项.chunk_title }}
+                </h4>
                 <p class="mt-4 text-base leading-7 text-slate-700">
                   {{ 结果项.chunk_text || "暂无片段正文" }}
+                </p>
+                <p
+                  v-if="结果项.source_path"
+                  class="mt-3 text-xs font-medium text-slate-500"
+                >
+                  来源位置：{{ 结果项.source_path }}
                 </p>
               </div>
 
@@ -337,13 +600,12 @@ async function 执行检索() {
 
         <div
           v-else
-          class="rounded-[2rem] border border-dashed border-slate-300 bg-white/70 px-6 py-12 text-center text-sm leading-7 text-slate-500"
+          class="mt-6 rounded-[14px] border border-dashed border-[var(--crud-card-border)] bg-white px-6 py-12 text-center text-sm leading-7 text-[#7f8395]"
         >
           请在上方输入关键词后开始检索。
         </div>
-      </section>
-    </div>
-  </section>
+    </section>
+  </div>
 </template>
 
 <style scoped>

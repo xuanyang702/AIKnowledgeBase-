@@ -14,8 +14,10 @@ const {
   关闭数据库实例,
   查询单条,
   查询多条,
+  执行语句,
 } = require("../../src/db/sqlite");
 const { 初始化数据库 } = require("../../src/db/init");
+const { 加载向量扩展 } = require("../../src/db/init-vec");
 
 test("数据库初始化后应创建核心表、检索表和默认分类", async () => {
   const 初始化结果 = await 初始化数据库();
@@ -82,6 +84,39 @@ test("重复初始化不应重复插入默认分类", async () => {
   );
 
   assert.equal(分类统计.total, 5);
+});
+
+test("向量索引表在删除旧记录后应可继续写入新向量", async () => {
+  await 初始化数据库();
+  const 数据库 = await 获取数据库实例();
+  await 加载向量扩展(数据库);
+
+  await 执行语句(
+    数据库,
+    `INSERT INTO knowledge_chunk_vectors (chunk_id, embedding)
+     VALUES (?, vec_f32(?))`,
+    [1001, JSON.stringify(new Array(512).fill(0.01))],
+  );
+  await 执行语句(
+    数据库,
+    "DELETE FROM knowledge_chunk_vectors WHERE chunk_id = ?",
+    [1001],
+  );
+
+  await 执行语句(
+    数据库,
+    `INSERT INTO knowledge_chunk_vectors (chunk_id, embedding)
+     VALUES (?, vec_f32(?))`,
+    [1002, JSON.stringify(new Array(512).fill(0.02))],
+  );
+
+  const 结果 = await 查询单条(
+    数据库,
+    "SELECT chunk_id FROM knowledge_chunk_vectors WHERE chunk_id = ?",
+    [1002],
+  );
+
+  assert.equal(结果.chunk_id, 1002);
 });
 
 test.after(async () => {

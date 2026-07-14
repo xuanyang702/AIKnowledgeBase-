@@ -19,6 +19,7 @@ const {
   关闭数据库实例,
   执行语句,
   查询单条,
+  查询多条,
 } = require("../../src/db/sqlite");
 const { 初始化数据库结构 } = require("../../src/db/init-schema");
 const userRoutes = require("../../src/routes/user.routes");
@@ -27,6 +28,7 @@ const documentRoutes = require("../../src/routes/document.routes");
 async function 初始化测试数据库() {
   const 数据库 = await 获取数据库实例();
   await 初始化数据库结构(数据库);
+  await 执行语句(数据库, "DELETE FROM knowledge_chunks");
   await 执行语句(数据库, "DELETE FROM documents");
   await 执行语句(数据库, "DELETE FROM user_roles");
   await 执行语句(数据库, "DELETE FROM roles");
@@ -68,6 +70,27 @@ async function 发送请求(server, { method, pathName, body, token }) {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
+  });
+
+  return {
+    status: response.status,
+    body: await response.json(),
+  };
+}
+
+async function 发送表单请求(server, { pathName, formData, token }) {
+  const address = server.address();
+  const url = `http://127.0.0.1:${address.port}${pathName}`;
+  const headers = {};
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers,
+    body: formData,
   });
 
   return {
@@ -333,6 +356,115 @@ test("仅 admin 可删除文档", async () => {
     assert.equal(无权限删除.status, 403);
     assert.equal(管理员删除.status, 200);
     assert.equal(管理员删除.body.message, "删除文档成功");
+  } finally {
+    server.close();
+  }
+});
+
+test("maintainer 上传 Markdown 文档后应自动生成文档与知识片段", async () => {
+  const { categoryId } = await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const maintainerToken = await 注册并登录(server, {
+      username: "document-maintainer-upload",
+      displayName: "文档维护上传",
+      roleKey: "maintainer",
+    });
+
+    const formData = new FormData();
+    formData.set("category_id", String(categoryId));
+    formData.set("title", "上传知识文档");
+    formData.set(
+      "file",
+      new Blob(
+        [
+          "# 接口接入\n\n第一段内容。\n\n## 鉴权说明\n\n第二段内容。",
+        ],
+        { type: "text/markdown" },
+      ),
+      "upload-guide.md",
+    );
+
+    const 上传结果 = await 发送表单请求(server, {
+      pathName: "/api/documents",
+      token: maintainerToken,
+      formData,
+    });
+
+    assert.equal(上传结果.status, 201);
+    assert.equal(上传结果.body.data.title, "上传知识文档");
+    assert.equal(上传结果.body.data.file_name, "upload-guide.md");
+    assert.equal(上传结果.body.data.file_type, "md");
+    assert.equal(上传结果.body.data.process_status, "processed");
+    assert.ok(上传结果.body.data.chunk_count >= 2);
+
+    const 数据库 = await 获取数据库实例();
+    const 片段列表 = await 查询多条(
+      数据库,
+      `SELECT chunk_index, chunk_title, chunk_text
+       FROM knowledge_chunks
+       WHERE document_id = ?
+       ORDER BY chunk_index ASC`,
+      [上传结果.body.data.id],
+    );
+
+    assert.ok(片段列表.length >= 2);
+    assert.match(片段列表[0].chunk_text, /第一段内容|接口接入/);
+  } finally {
+    server.close();
+  }
+});
+
+test("maintainer 上传 docx 文档后应自动生成文档与知识片段", async () => {
+  const { categoryId } = await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const maintainerToken = await 注册并登录(server, {
+      username: "document-docx-maintainer",
+      displayName: "Word 文档维护人员",
+      roleKey: "maintainer",
+    });
+
+    const 原始解析器 = require("mammoth").extractRawText;
+    require("mammoth").extractRawText = async () => ({
+      value: "# Word 接口说明\n灵境云 API 调用需要配置 AccessKey。",
+    });
+
+    const 表单数据 = new FormData();
+    表单数据.set("title", "Word 接口说明");
+    表单数据.set("category_id", String(categoryId));
+    表单数据.set(
+      "file",
+      new Blob([Buffer.from("mock-docx")], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      }),
+      "word-guide.docx",
+    );
+
+    try {
+      const 上传结果 = await 发送表单请求(server, {
+        pathName: "/api/documents",
+        token: maintainerToken,
+        formData: 表单数据,
+      });
+
+      const 数据库 = await 获取数据库实例();
+      const 片段列表 = await 查询多条(
+        数据库,
+        "SELECT chunk_title, chunk_text FROM knowledge_chunks WHERE document_id = ?",
+        [上传结果.body.data.id],
+      );
+
+      assert.equal(上传结果.status, 201);
+      assert.equal(上传结果.body.data.file_type, "docx");
+      assert.equal(上传结果.body.data.process_status, "processed");
+      assert.equal(片段列表.length, 1);
+      assert.equal(片段列表[0].chunk_title, "Word 接口说明");
+    } finally {
+      require("mammoth").extractRawText = 原始解析器;
+    }
   } finally {
     server.close();
   }
