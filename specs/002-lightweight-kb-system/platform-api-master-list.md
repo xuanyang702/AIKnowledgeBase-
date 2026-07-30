@@ -17,11 +17,12 @@
 ## 当前进度
 
 - 总平台数：206
-- 已入库平台文档：65
-- 当前数据库文档总数：65
-- 当前数据库知识片段总数：515
+- 已入库平台文档：165
+- 当前数据库文档总数：165
+- 当前数据库知识片段总数：1415
+- 本轮新增平台指南：50（编号 116-165，全部完成官方来源登记、正文处理和人工复核标记）
 
-### 已入库平台（65）
+### 首批已入库平台（65）
 
 1. 京东云灵境
 2. 阿里云百炼
@@ -88,6 +89,14 @@
 63. 有道翻译开放平台
 64. 阿里翻译开放平台
 65. Leonardo AI API
+
+### 第二批新增平台（50）
+
+华为云 ModelArts、MiniMax、商汤 SenseNova、零一万物 Yi、出门问问、面壁智能 ModelBest、元象 XVERSE、智源悟道、百度翻译、腾讯云机器翻译、百度 OCR、阿里云 OCR、腾讯云 OCR、华为云 OCR、Amazon Textract、Google Cloud Vision、Azure AI Vision、IBM watsonx.ai、Google Vertex AI、Amazon SageMaker Runtime、NVIDIA NIM、SambaNova Cloud、DeepInfra、Replicate、Voyage AI、Jina AI、Nomic AI、Baseten、Anyscale Endpoints、Modal、Stability AI、Runway、Replit AI、OpenRouter、Pinecone、Weaviate、Qdrant、Zilliz Cloud、LangSmith、LlamaCloud、Dify、Flowise、n8n、ServiceNow AI、SAP AI Core、Oracle OCI Generative AI、Oracle Digital Assistant、Shopify Admin API、Zendesk API、Meta Llama API。
+
+### 第三批新增平台（50）
+
+Deepgram、Speechmatics、Soniox、Gladia、Resemble AI、HeyGen、Tavus、Luma AI、fal.ai、Black Forest Labs、DeepL、Google Cloud Natural Language、Google Cloud Speech-to-Text、Google Cloud Text-to-Speech、Google Cloud Translation、Amazon Comprehend、Amazon Transcribe、Amazon Rekognition、IBM Watson Speech to Text、IBM Watson Text to Speech、IBM Watson Natural Language Understanding、Azure AI Language、Azure AI Speech、Azure AI Document Intelligence、Oracle OCI Speech、Oracle OCI Vision、Alibaba Cloud PAI、Alibaba Cloud Intelligent Speech Interaction、Tencent Cloud ASR、Tencent Cloud NLP、Baidu Speech、Baidu NLP、Unstructured、Firecrawl、Tavily、Exa、Chroma Cloud、Milvus、MongoDB Atlas Vector Search、Elasticsearch AI Search、Neo4j Aura、Weights & Biases、Comet ML、Evidently AI、Arize Phoenix、Humanloop、Braintrust、Helicone、Portkey、LiteLLM Proxy。
 
 ## 第一部分：国内合规原厂平台（124）
 

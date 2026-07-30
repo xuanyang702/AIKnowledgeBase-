@@ -86,8 +86,21 @@ function 已有平台(平台名称, 文档列表) {
   }
 
   return 文档列表.find((文档) => {
-    const 现有内容 = 规范化名称(`${文档.title}\n${文档.raw_text}`);
-    return 现有内容.includes(目标名称) || 目标名称.includes(规范化名称(文档.title));
+    const 现有平台名称 = 文档.raw_text?.match(/平台名称\s*[：:]\s*(.+)/)?.[1] || 文档.title;
+    const 现有名称 = 规范化名称(现有平台名称);
+    if (!现有名称) {
+      return false;
+    }
+
+    if (现有名称 === 目标名称) {
+      return true;
+    }
+
+    // 仅允许完整名称之间的包含关系，避免 xAI 误匹配 watsonx.ai、Vertex AI 等平台。
+    return (
+      Math.min(现有名称.length, 目标名称.length) >= 6 &&
+      (现有名称.includes(目标名称) || 目标名称.includes(现有名称))
+    );
   });
 }
 

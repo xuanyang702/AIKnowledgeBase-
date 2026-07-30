@@ -181,6 +181,21 @@ function 判断候选平台命中(平台定义, 结果项) {
   return 匹配别名列表.some((别名) => 候选文本.includes(String(别名).toLowerCase()));
 }
 
+function 判断标题平台命中(queryText, 结果项) {
+  const 标题 = String(结果项.document_title || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "");
+  if (!标题) {
+    return false;
+  }
+
+  const 停用词 = new Set(["api", "open", "platform", "cloud", "ai", "rest", "http"]);
+  return 提取检索词(queryText)
+    .map((词项) => 词项.replace(/[^a-z0-9\u4e00-\u9fa5]+/g, ""))
+    .filter((词项) => 词项.length >= 3 && !停用词.has(词项))
+    .some((词项) => 标题.includes(词项));
+}
+
 function 构建分类筛选SQL(categoryId, 表别名 = "kc") {
   if (categoryId === undefined) {
     return {
@@ -448,7 +463,9 @@ function 合并候选结果(fts结果列表, 向量结果列表, queryText) {
       const finalScore = Number(
         (ftsScore * 全文检索权重 + vectorScore * 向量检索权重).toFixed(6),
       );
-      const platformMatch = 判断候选平台命中(查询平台, 结果项);
+      const platformMatch =
+        判断候选平台命中(查询平台, 结果项) ||
+        (!查询平台 && 判断标题平台命中(queryText, 结果项));
 
       return {
         id: 结果项.id,
@@ -464,7 +481,7 @@ function 合并候选结果(fts结果列表, 向量结果列表, queryText) {
         created_at: 结果项.created_at,
         updated_at: 结果项.updated_at,
         platform_match: platformMatch,
-        matched_platform_key: platformMatch ? 查询平台?.key || null : null,
+        matched_platform_key: platformMatch ? 查询平台?.key || "document-title" : null,
         term_hit: termHit,
         fts_score: ftsScore,
         vector_score: vectorScore,
