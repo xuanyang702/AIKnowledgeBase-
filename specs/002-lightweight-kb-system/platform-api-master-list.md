@@ -16,11 +16,11 @@
 
 ## 当前进度
 
-- 总平台数：206
-- 已入库平台文档：165
-- 当前数据库文档总数：165
-- 当前数据库知识片段总数：1415
-- 本轮新增平台指南：50（编号 116-165，全部完成官方来源登记、正文处理和人工复核标记）
+- 总平台数：215
+- 已入库平台文档：215
+- 当前数据库文档总数：215
+- 当前数据库知识片段总数：1865
+- 本轮新增平台指南：50（编号 166-215，全部完成官方来源登记、正文处理和人工复核标记）
 
 ### 首批已入库平台（65）
 
@@ -97,6 +97,10 @@
 ### 第三批新增平台（50）
 
 Deepgram、Speechmatics、Soniox、Gladia、Resemble AI、HeyGen、Tavus、Luma AI、fal.ai、Black Forest Labs、DeepL、Google Cloud Natural Language、Google Cloud Speech-to-Text、Google Cloud Text-to-Speech、Google Cloud Translation、Amazon Comprehend、Amazon Transcribe、Amazon Rekognition、IBM Watson Speech to Text、IBM Watson Text to Speech、IBM Watson Natural Language Understanding、Azure AI Language、Azure AI Speech、Azure AI Document Intelligence、Oracle OCI Speech、Oracle OCI Vision、Alibaba Cloud PAI、Alibaba Cloud Intelligent Speech Interaction、Tencent Cloud ASR、Tencent Cloud NLP、Baidu Speech、Baidu NLP、Unstructured、Firecrawl、Tavily、Exa、Chroma Cloud、Milvus、MongoDB Atlas Vector Search、Elasticsearch AI Search、Neo4j Aura、Weights & Biases、Comet ML、Evidently AI、Arize Phoenix、Humanloop、Braintrust、Helicone、Portkey、LiteLLM Proxy。
+
+### 第四批新增平台（50）
+
+RunPod、Lambda Cloud、OctoAI、Predibase、Beam Cloud、Inference.net、Clarifai、LandingAI、Vectara、Marqo、Redis Vector Search、Supabase pgvector、Neon、Langfuse、PromptLayer、Promptfoo、Patronus AI、Galileo AI、TruLens、Giskard、DeepEval、Ragas、Guardrails AI、Lakera Guard、NVIDIA NeMo Guardrails、Pangea、deepset Cloud、Papago、Yandex Cloud Foundation Models、Aleph Alpha、Lepton AI、vLLM OpenAI Server、Ollama、LM Studio、Jan AI、LocalAI、AnythingLLM、Open WebUI、Khoj、Mem0、Zep Cloud、Letta、Langflow、Gradio、AI Horde、Hugging Face Hub、Hugging Face Dataset Viewer、Vercel AI Gateway、Cloudflare AI Gateway、BentoML。
 
 ## 第一部分：国内合规原厂平台（124）
 
