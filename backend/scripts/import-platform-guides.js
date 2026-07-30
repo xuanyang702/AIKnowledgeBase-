@@ -85,6 +85,13 @@ function 已有平台(平台名称, 文档列表) {
     return undefined;
   }
 
+  const 旧版平台别名 = new Set([
+    "京东云灵境",
+    "京东云灵境ai创作平台",
+    "京东云灵境ai创作平台通用信息",
+    "京东云灵境ai创作平台通用信息与调用",
+  ]);
+
   return 文档列表.find((文档) => {
     const 现有平台名称 = 文档.raw_text?.match(/平台名称\s*[：:]\s*(.+)/)?.[1] || 文档.title;
     const 现有名称 = 规范化名称(现有平台名称);
@@ -92,15 +99,14 @@ function 已有平台(平台名称, 文档列表) {
       return false;
     }
 
+    // 不使用包含关系去重：同一厂商的不同产品（如 Bedrock Agents、Vertex
+    // Agent Builder）应作为独立 API 文档入库，只有标准化名称完全相等时跳过。
     if (现有名称 === 目标名称) {
       return true;
     }
 
-    // 仅允许完整名称之间的包含关系，避免 xAI 误匹配 watsonx.ai、Vertex AI 等平台。
-    return (
-      Math.min(现有名称.length, 目标名称.length) >= 6 &&
-      (现有名称.includes(目标名称) || 目标名称.includes(现有名称))
-    );
+    // 兼容首批京东灵境文档的历史名称，避免幂等导入产生重复记录。
+    return 旧版平台别名.has(现有名称) && 旧版平台别名.has(目标名称);
   });
 }
 

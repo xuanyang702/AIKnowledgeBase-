@@ -16,11 +16,11 @@
 
 ## 当前进度
 
-- 总平台数：215
-- 已入库平台文档：215
-- 当前数据库文档总数：215
-- 当前数据库知识片段总数：1865
-- 本轮新增平台指南：50（编号 166-215，全部完成官方来源登记、正文处理和人工复核标记）
+- 总平台数：265
+- 已入库平台文档：265
+- 当前数据库文档总数：265
+- 当前数据库知识片段总数：2315
+- 本轮新增平台指南：50（编号 216-265，全部完成官方来源登记、正文处理和人工复核标记）
 
 ### 首批已入库平台（65）
 
@@ -101,6 +101,10 @@ Deepgram、Speechmatics、Soniox、Gladia、Resemble AI、HeyGen、Tavus、Luma 
 ### 第四批新增平台（50）
 
 RunPod、Lambda Cloud、OctoAI、Predibase、Beam Cloud、Inference.net、Clarifai、LandingAI、Vectara、Marqo、Redis Vector Search、Supabase pgvector、Neon、Langfuse、PromptLayer、Promptfoo、Patronus AI、Galileo AI、TruLens、Giskard、DeepEval、Ragas、Guardrails AI、Lakera Guard、NVIDIA NeMo Guardrails、Pangea、deepset Cloud、Papago、Yandex Cloud Foundation Models、Aleph Alpha、Lepton AI、vLLM OpenAI Server、Ollama、LM Studio、Jan AI、LocalAI、AnythingLLM、Open WebUI、Khoj、Mem0、Zep Cloud、Letta、Langflow、Gradio、AI Horde、Hugging Face Hub、Hugging Face Dataset Viewer、Vercel AI Gateway、Cloudflare AI Gateway、BentoML。
+
+### 第五批新增平台（50）
+
+SiliconFlow、PPIO 派欧云、Novita AI、Tencent Cloud TI Platform、Baidu AppBuilder、Google Vertex AI Agent Builder、Amazon Q Business、Amazon Bedrock Agents、Azure AI Search、Azure AI Foundry Agent Service、Oracle OCI Generative AI Agents、Databricks Mosaic AI Agent Framework、NVIDIA AI Enterprise、Hugging Face Text Generation Inference、SGLang、LMDeploy、KServe、NVIDIA Triton、Ray Serve、Xinference、Recraft AI、PixVerse、Freepik AI、getimg.ai、Scenario、Meshy、Tripo AI、Rev AI、Symbl.ai、Mindee、Nanonets、Docsumo、Klippa、Roboflow、V7 Darwin、Labelbox、Supervisely、Typesense Vector Search、Vespa AI Search、LanceDB Cloud、Astra DB Vector、Turbopuffer、MyScale、SingleStore AI、AlloyDB AI、Naver CLOVA Studio、IBM watsonx Orchestrate、Salesforce Agentforce、Amazon Bedrock Knowledge Bases、Google Vertex AI Agent Engine。
 
 ## 第一部分：国内合规原厂平台（124）
 
