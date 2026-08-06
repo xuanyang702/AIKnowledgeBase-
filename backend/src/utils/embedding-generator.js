@@ -115,5 +115,6 @@ async function 生成文本向量(text) {
 module.exports = {
   默认向量维度,
   生成模拟向量,
+  校验向量结果,
   生成文本向量,
 };

@@ -1,5 +1,19 @@
 # 快速开始与当前实现说明：轻量级知识库系统
 
+## 0. 论文修订所需的语料与向量配置
+
+系统将文档来源分为两层：`verified` 表示人工核验的官方资料，`candidate` 表示已登记但仍需人工复核的候选资料。执行 `cd backend && npm run corpus:report` 可输出当前数据库的分层统计和全文/向量索引一致性。
+
+真实向量实验使用本地 `bge-small-zh-v1.5`。先安装 `backend/requirements-embedding.txt` 中的 Python 依赖，再设置：
+
+```bash
+export BGE_SMALL_ZH_V15_MODEL=BAAI/bge-small-zh-v1.5
+export BGE_SMALL_ZH_V15_COMMAND="python3 scripts/embed-bge-small-zh.py"
+export AI_KB_ALLOW_MOCK_EMBEDDING=false
+```
+
+`AI_KB_ALLOW_MOCK_EMBEDDING=true` 只用于自动化测试和无模型环境下的索引流程验证，不能用于论文中的真实语义效果结论。
+
 本文档用于记录仓库当前已经完成的能力、运行方式、验证结果与后续续做入口。
 后续继续开发时，优先阅读本文档，再按需进入具体代码或规格文档。
 

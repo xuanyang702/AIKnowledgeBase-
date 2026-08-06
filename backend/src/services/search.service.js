@@ -365,6 +365,10 @@ async function 执行全文检索(queryText, categoryId, 候选数量 = 默认�
       kc.created_at,
       kc.updated_at,
       d.title AS document_title,
+      d.source_url,
+      d.source_status,
+      d.verification_status,
+      d.corpus_tier,
       bm25(knowledge_chunks_fts, 5.0, 1.0, 2.0) AS bm25_score
     FROM knowledge_chunks_fts
     INNER JOIN knowledge_chunks kc ON kc.id = knowledge_chunks_fts.chunk_id
@@ -403,6 +407,10 @@ async function 执行向量检索(queryText, categoryId, 候选数量 = 默认�
       kc.created_at,
       kc.updated_at,
       d.title AS document_title,
+      d.source_url,
+      d.source_status,
+      d.verification_status,
+      d.corpus_tier,
       kv.distance
     FROM knowledge_chunk_vectors kv
     INNER JOIN knowledge_chunks kc ON kc.id = kv.chunk_id
@@ -471,6 +479,10 @@ function 合并候选结果(fts结果列表, 向量结果列表, queryText) {
         id: 结果项.id,
         document_id: 结果项.document_id,
         document_title: 结果项.document_title,
+        source_url: 结果项.source_url,
+        source_status: 结果项.source_status,
+        verification_status: 结果项.verification_status,
+        corpus_tier: 结果项.corpus_tier,
         category_id: 结果项.category_id,
         chunk_index: 结果项.chunk_index,
         chunk_title: 结果项.chunk_title,
@@ -753,6 +765,10 @@ async function ftsSearch({
       id: 结果项.id,
       document_id: 结果项.document_id,
       document_title: 结果项.document_title,
+      source_url: 结果项.source_url,
+      source_status: 结果项.source_status,
+      verification_status: 结果项.verification_status,
+      corpus_tier: 结果项.corpus_tier,
       category_id: 结果项.category_id,
       chunk_index: 结果项.chunk_index,
       chunk_title: 结果项.chunk_title,
@@ -828,6 +844,10 @@ async function vectorSearch({
       id: 结果项.id,
       document_id: 结果项.document_id,
       document_title: 结果项.document_title,
+      source_url: 结果项.source_url,
+      source_status: 结果项.source_status,
+      verification_status: 结果项.verification_status,
+      corpus_tier: 结果项.corpus_tier,
       category_id: 结果项.category_id,
       chunk_index: 结果项.chunk_index,
       chunk_title: 结果项.chunk_title,

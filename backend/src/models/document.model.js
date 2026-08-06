@@ -4,8 +4,12 @@ const {
   查询单条,
   查询多条,
 } = require("../db/sqlite");
+const crypto = require("node:crypto");
 
 const 支持的文档状态 = new Set(["pending", "processed", "failed"]);
+const 支持的语料层级 = new Set(["verified", "candidate"]);
+const 支持的核验状态 = new Set(["verified", "pending_manual", "rejected"]);
+const 支持的来源状态 = new Set(["active", "unreviewed", "unavailable"]);
 
 function 构建文档筛选条件(filters = {}) {
   const 条件列表 = [];
@@ -33,6 +37,18 @@ function 校验文档状态(processStatus) {
     !支持的文档状态.has(processStatus)
   ) {
     throw new Error("文档状态无效：仅支持 pending、processed、failed");
+  }
+}
+
+function 校验来源字段(documentData = {}) {
+  if (documentData.corpus_tier !== undefined && !支持的语料层级.has(documentData.corpus_tier)) {
+    throw new Error("语料层级无效：仅支持 verified、candidate");
+  }
+  if (documentData.verification_status !== undefined && !支持的核验状态.has(documentData.verification_status)) {
+    throw new Error("来源核验状态无效：仅支持 verified、pending_manual、rejected");
+  }
+  if (documentData.source_status !== undefined && !支持的来源状态.has(documentData.source_status)) {
+    throw new Error("来源状态无效：仅支持 active、unreviewed、unavailable");
   }
 }
 
@@ -68,6 +84,7 @@ async function createDocument(documentData) {
   }
 
   校验文档状态(documentData.process_status);
+  校验来源字段(documentData);
 
   const 数据库 = await 获取数据库实例();
   const 当前时间 = new Date().toISOString();
@@ -84,9 +101,15 @@ async function createDocument(documentData) {
       process_status,
       process_message,
       chunk_count,
+      source_url,
+      source_status,
+      verification_status,
+      corpus_tier,
+      content_hash,
+      collected_at,
       created_at,
       updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       documentData.title,
       documentData.file_name,
@@ -98,6 +121,12 @@ async function createDocument(documentData) {
       documentData.process_status ?? "pending",
       documentData.process_message ?? null,
       documentData.chunk_count ?? 0,
+      documentData.source_url ?? null,
+      documentData.source_status ?? "unreviewed",
+      documentData.verification_status ?? "pending_manual",
+      documentData.corpus_tier ?? "candidate",
+      documentData.content_hash ?? crypto.createHash("sha256").update(String(documentData.raw_text)).digest("hex"),
+      documentData.collected_at ?? null,
       当前时间,
       当前时间,
     ],
@@ -132,6 +161,12 @@ async function getDocumentById(documentId) {
       process_status,
       process_message,
       chunk_count,
+      source_url,
+      source_status,
+      verification_status,
+      corpus_tier,
+      content_hash,
+      collected_at,
       created_at,
       updated_at
     FROM documents
@@ -153,6 +188,7 @@ async function getDocumentById(documentId) {
  */
 async function updateDocument(documentId, updateData) {
   校验文档状态(updateData.process_status);
+  校验来源字段(updateData);
 
   const 可更新字段 = [];
   const 参数列表 = [];
@@ -200,6 +236,13 @@ async function updateDocument(documentId, updateData) {
   if (updateData.chunk_count !== undefined) {
     可更新字段.push("chunk_count = ?");
     参数列表.push(updateData.chunk_count);
+  }
+
+  for (const 字段名 of ["source_url", "source_status", "verification_status", "corpus_tier", "content_hash", "collected_at"]) {
+    if (Object.hasOwn(updateData, 字段名)) {
+      可更新字段.push(`${字段名} = ?`);
+      参数列表.push(updateData[字段名] ?? null);
+    }
   }
 
   if (可更新字段.length === 0) {
@@ -280,6 +323,12 @@ async function listDocuments(options = {}) {
       process_status,
       process_message,
       chunk_count,
+      source_url,
+      source_status,
+      verification_status,
+      corpus_tier,
+      content_hash,
+      collected_at,
       created_at,
       updated_at
     FROM documents

@@ -81,6 +81,30 @@ test("createDocument 与 getDocumentById 应创建并查询文档", async () => 
   assert.equal(查询结果.chunk_count, 0);
 });
 
+test("createDocument 应保存来源地址、核验状态和语料层级", async () => {
+  const { categoryId, userId } = await 初始化测试数据库();
+
+  const 创建结果 = await 文档模型.createDocument({
+    title: "官方 API 接入说明",
+    file_name: "api-guide.md",
+    file_type: "md",
+    file_path: "/uploads/api-guide.md",
+    category_id: categoryId,
+    upload_user_id: userId,
+    raw_text: "官方文档正文",
+    source_url: "https://example.com/api-guide",
+    source_status: "active",
+    verification_status: "verified",
+    corpus_tier: "verified",
+    content_hash: "sha256:test",
+  });
+
+  assert.equal(创建结果.source_url, "https://example.com/api-guide");
+  assert.equal(创建结果.verification_status, "verified");
+  assert.equal(创建结果.corpus_tier, "verified");
+  assert.equal(创建结果.content_hash, "sha256:test");
+});
+
 test("updateDocument 应更新文档信息、状态和处理进度", async () => {
   const { categoryId, userId } = await 初始化测试数据库();
 

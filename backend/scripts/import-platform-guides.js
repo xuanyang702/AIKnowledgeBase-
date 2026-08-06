@@ -46,6 +46,11 @@ function 提取文档标题(rawText, platformName) {
   return 标题 || `${platformName} API 调用指南`;
 }
 
+function 提取官方来源(rawText) {
+  const 来源 = String(rawText || "").match(/https?:\/\/[^\s)>]+/i)?.[0] || null;
+  return 来源 ? 来源.replace(/[.,，。；;]+$/, "") : null;
+}
+
 function 解析参数(argv) {
   const 参数 = { limit: 默认上限, all: false, dryRun: false };
   for (const value of argv.slice(2)) {
@@ -136,6 +141,8 @@ async function 主程序() {
       const 清洗后文本 = 清洗文本(原始文本);
       const 平台名称 = 提取平台名称(清洗后文本, 指南.fileName);
       const 已存在文档 = 已有平台(平台名称, 文档列表);
+      const 编号 = Number(指南.fileName.match(/^\d+/)?.[0] || 0);
+      const 是否人工核验 = 编号 > 0 && 编号 <= 65;
 
       if (已存在文档) {
         结果.skipped.push({ fileName: 指南.fileName, platform: 平台名称, documentId: 已存在文档.id });
@@ -155,6 +162,10 @@ async function 主程序() {
           originalname: 指南.fileName,
           path: 指南.filePath,
         },
+        source_url: 提取官方来源(清洗后文本),
+        source_status: "active",
+        verification_status: 是否人工核验 ? "verified" : "pending_manual",
+        corpus_tier: 是否人工核验 ? "verified" : "candidate",
       });
       文档列表.push(文档);
       结果.imported.push({

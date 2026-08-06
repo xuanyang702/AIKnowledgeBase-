@@ -1,6 +1,7 @@
 const {
   执行语句,
   查询单条,
+  查询多条,
   执行事务,
 } = require("./sqlite");
 
@@ -11,6 +12,25 @@ const 默认分类列表 = [
   { 名称: "错误处理", 编码: "error-handling", 排序: 4 },
   { 名称: "开发者FAQ", 编码: "developer-faq", 排序: 5 },
 ];
+
+async function 确保文档来源字段(数据库) {
+  const 字段列表 = await 查询多条(数据库, "PRAGMA table_info(documents)");
+  const 已有字段集合 = new Set(字段列表.map((字段) => 字段.name));
+  const 新增字段列表 = [
+    ["source_url", "TEXT NULL"],
+    ["source_status", "TEXT NOT NULL DEFAULT 'unreviewed'"],
+    ["verification_status", "TEXT NOT NULL DEFAULT 'pending_manual'"],
+    ["corpus_tier", "TEXT NOT NULL DEFAULT 'candidate'"],
+    ["content_hash", "TEXT NULL"],
+    ["collected_at", "TEXT NULL"],
+  ];
+
+  for (const [字段名, 字段定义] of 新增字段列表) {
+    if (!已有字段集合.has(字段名)) {
+      await 执行语句(数据库, `ALTER TABLE documents ADD COLUMN ${字段名} ${字段定义}`);
+    }
+  }
+}
 
 async function 初始化数据库结构(数据库) {
   await 执行事务(数据库, async () => {
@@ -79,12 +99,20 @@ async function 初始化数据库结构(数据库) {
         process_status TEXT NOT NULL DEFAULT 'pending',
         process_message TEXT NULL,
         chunk_count INTEGER NOT NULL DEFAULT 0,
+        source_url TEXT NULL,
+        source_status TEXT NOT NULL DEFAULT 'unreviewed',
+        verification_status TEXT NOT NULL DEFAULT 'pending_manual',
+        corpus_tier TEXT NOT NULL DEFAULT 'candidate',
+        content_hash TEXT NULL,
+        collected_at TEXT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         FOREIGN KEY(category_id) REFERENCES categories(id),
         FOREIGN KEY(upload_user_id) REFERENCES users(id)
       )`,
     );
+
+    await 确保文档来源字段(数据库);
 
     await 执行语句(
       数据库,
@@ -170,4 +198,5 @@ module.exports = {
   默认分类列表,
   初始化数据库结构,
   初始化默认分类,
+  确保文档来源字段,
 };

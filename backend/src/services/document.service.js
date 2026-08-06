@@ -63,6 +63,10 @@ async function 处理上传文档({
   category_id,
   upload_user_id,
   file,
+  source_url,
+  source_status,
+  verification_status,
+  corpus_tier,
 }) {
   if (!file) {
     throw new Error("请上传文档文件");
@@ -92,6 +96,11 @@ async function 处理上传文档({
     process_status: "pending",
     process_message: "文档已上传，正在处理",
     chunk_count: 0,
+    source_url: source_url || null,
+    source_status: source_status || "unreviewed",
+    verification_status: verification_status || "pending_manual",
+    corpus_tier: corpus_tier || "candidate",
+    collected_at: new Date().toISOString(),
   });
 
   try {

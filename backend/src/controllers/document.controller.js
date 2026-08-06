@@ -34,7 +34,14 @@ function 返回失败(res, message, statusCode = 400) {
 async function createDocument(req, res) {
   try {
     if (req.file) {
-      const { title, category_id } = req.body || {};
+      const {
+        title,
+        category_id,
+        source_url,
+        source_status,
+        verification_status,
+        corpus_tier,
+      } = req.body || {};
 
       if (category_id === undefined || !String(category_id).trim()) {
         返回失败(res, "分类不能为空");
@@ -46,6 +53,10 @@ async function createDocument(req, res) {
         category_id,
         upload_user_id: req.user.id,
         file: req.file,
+        source_url,
+        source_status,
+        verification_status,
+        corpus_tier,
       });
 
       返回成功(res, 新文档, "上传并处理文档成功", 201);
@@ -62,6 +73,12 @@ async function createDocument(req, res) {
       process_status,
       process_message,
       chunk_count,
+      source_url,
+      source_status,
+      verification_status,
+      corpus_tier,
+      content_hash,
+      collected_at,
     } = req.body || {};
 
     if (!title || !file_name || !file_type || !file_path || category_id === undefined || raw_text === undefined) {
@@ -80,6 +97,12 @@ async function createDocument(req, res) {
       process_status,
       process_message,
       chunk_count,
+      source_url,
+      source_status,
+      verification_status,
+      corpus_tier,
+      content_hash,
+      collected_at,
     });
 
     返回成功(res, 新文档, "创建文档成功", 201);

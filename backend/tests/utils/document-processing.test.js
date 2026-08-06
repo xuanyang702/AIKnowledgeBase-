@@ -10,6 +10,7 @@ const {
   支持的文件类型集合,
 } = require("../../src/utils/document-parser");
 const { 按语义切分文本 } = require("../../src/utils/semantic-segmenter");
+const { 校验向量结果 } = require("../../src/utils/embedding-generator");
 
 const 临时目录 = fs.mkdtempSync(
   path.join(os.tmpdir(), "ai-knowledge-document-processing-"),
@@ -60,6 +61,14 @@ test("长段落应按长度阈值拆分为多个知识片段", () => {
 
   assert.ok(片段列表.length > 1);
   assert.ok(片段列表.every((片段) => 片段.chunk_text.length <= 140));
+});
+
+test("Embedding 校验应只接受 512 维数值向量", () => {
+  assert.equal(校验向量结果(new Array(512).fill(0)).length, 512);
+  assert.throws(
+    () => 校验向量结果(new Array(511).fill(0)),
+    /维度无效/,
+  );
 });
 
 test.after(() => {

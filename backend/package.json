@@ -9,7 +9,8 @@
     "test": "node --test",
     "db:init": "node src/db/init.js",
     "import:platform-guides": "node scripts/import-platform-guides.js",
-    "benchmark:1000": "node scripts/benchmark-1000-fragments.js"
+    "benchmark:1000": "node scripts/benchmark-1000-fragments.js",
+    "corpus:report": "node scripts/corpus-report.js"
   },
   "keywords": [],
   "author": "",
