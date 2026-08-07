@@ -63,10 +63,10 @@ test("长段落应按长度阈值拆分为多个知识片段", () => {
   assert.ok(片段列表.every((片段) => 片段.chunk_text.length <= 140));
 });
 
-test("Embedding 校验应只接受 512 维数值向量", () => {
-  assert.equal(校验向量结果(new Array(512).fill(0)).length, 512);
+test("Embedding 校验应只接受 1024 维数值向量", () => {
+  assert.equal(校验向量结果(new Array(1024).fill(0)).length, 1024);
   assert.throws(
-    () => 校验向量结果(new Array(511).fill(0)),
+    () => 校验向量结果(new Array(1023).fill(0)),
     /维度无效/,
   );
 });

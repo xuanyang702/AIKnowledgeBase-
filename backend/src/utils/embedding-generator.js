@@ -1,7 +1,15 @@
 const crypto = require("node:crypto");
 const { spawn } = require("node:child_process");
+const path = require("node:path");
 
-const 默认向量维度 = 512;
+const 默认向量维度 = Number(
+  process.env.AI_KB_ALLOW_MOCK_EMBEDDING === "true"
+    ? 512
+    : process.env.BGE_EMBEDDING_DIMENSION || 1024,
+);
+let 模型工作进程 = null;
+let 下一个请求编号 = 1;
+const 待处理请求 = new Map();
 
 function 生成模拟向量(text, 维度 = 默认向量维度) {
   const 向量 = new Array(维度).fill(0);
@@ -52,15 +60,99 @@ function 校验向量结果(embedding) {
   return embedding.map((值) => Number(值));
 }
 
+function 解析命令(commandText) {
+  return String(commandText || "").match(/(?:[^\s"]+|"[^"]*")+/g)?.map(
+    (片段) => 片段.replace(/^"|"$/g, ""),
+  ) || [];
+}
+
+function 启动模型工作进程() {
+  if (模型工作进程) {
+    return 模型工作进程;
+  }
+
+  const 配置命令 = 解析命令(process.env.BGE_MODEL_COMMAND);
+  const Python命令 = 配置命令[0] || "python3";
+  const 脚本路径 = path.resolve(__dirname, "../../scripts/embed-bge-batch.py");
+  模型工作进程 = spawn(Python命令, [脚本路径, "--server"], {
+    cwd: path.resolve(__dirname, "../.."),
+    stdio: ["pipe", "pipe", "pipe"],
+    env: process.env,
+  });
+
+  let 标准输出缓存 = "";
+  模型工作进程.stdout.on("data", (数据) => {
+    标准输出缓存 += 数据.toString();
+    const 行列表 = 标准输出缓存.split("\n");
+    标准输出缓存 = 行列表.pop() || "";
+    for (const 行 of 行列表) {
+      if (!行.trim()) {
+        continue;
+      }
+      try {
+        const 响应 = JSON.parse(行);
+        const 待处理 = 待处理请求.get(响应.id);
+        if (!待处理) {
+          continue;
+        }
+        待处理请求.delete(响应.id);
+        if (响应.error) {
+          待处理.reject(new Error(响应.error));
+        } else {
+          待处理.resolve(校验向量结果(响应.vector));
+        }
+      } catch (错误) {
+        for (const 待处理 of 待处理请求.values()) {
+          待处理.reject(new Error(`解析常驻向量模型输出失败：${错误.message}`));
+        }
+        待处理请求.clear();
+      }
+    }
+  });
+
+  模型工作进程.on("error", (错误) => {
+    for (const 待处理 of 待处理请求.values()) {
+      待处理.reject(new Error(`调用常驻向量模型失败：${错误.message}`));
+    }
+    待处理请求.clear();
+    模型工作进程 = null;
+  });
+
+  模型工作进程.on("close", (退出码) => {
+    for (const 待处理 of 待处理请求.values()) {
+      待处理.reject(new Error(`常驻向量模型已退出：${退出码}`));
+    }
+    待处理请求.clear();
+    模型工作进程 = null;
+  });
+
+  return 模型工作进程;
+}
+
+function 调用常驻模型(text) {
+  const 工作进程 = 启动模型工作进程();
+  const id = 下一个请求编号;
+  下一个请求编号 += 1;
+
+  return new Promise((resolve, reject) => {
+    待处理请求.set(id, { resolve, reject });
+    工作进程.stdin.write(`${JSON.stringify({ id, text: String(text || "") })}\n`);
+  });
+}
+
 async function 调用本地模型命令(text) {
-  const commandText = process.env.BGE_SMALL_ZH_V15_COMMAND;
+  if (process.env.BGE_USE_PERSISTENT_WORKER !== "false") {
+    return 调用常驻模型(text);
+  }
+
+  const commandText = process.env.BGE_MODEL_COMMAND;
 
   if (!commandText) {
     if (process.env.AI_KB_ALLOW_MOCK_EMBEDDING === "true") {
       return 生成模拟向量(text);
     }
 
-    throw new Error("未配置本地向量模型命令，请设置环境变量 BGE_SMALL_ZH_V15_COMMAND");
+    throw new Error("未配置本地向量模型命令，请设置环境变量 BGE_MODEL_COMMAND");
   }
 
   const [命令, ...参数] = 解析命令(commandText);
@@ -112,9 +204,20 @@ async function 生成文本向量(text) {
   return 调用本地模型命令(text);
 }
 
+async function 预热文本向量模型() {
+  if (process.env.AI_KB_ENABLE_VECTOR_SEARCH !== "true") {
+    return false;
+  }
+
+  await 生成文本向量("系统启动预热");
+  return true;
+}
+
 module.exports = {
   默认向量维度,
   生成模拟向量,
   校验向量结果,
   生成文本向量,
+  预热文本向量模型,
+  启动模型工作进程,
 };

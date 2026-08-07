@@ -1,0 +1,9 @@
+{
+  "id": "tencent-hunyuan",
+  "name": "腾讯混元",
+  "entry_urls": ["https://cloud.tencent.com/document/product/1729"],
+  "allowed_hosts": ["cloud.tencent.com"],
+  "max_pages": 80,
+  "browser_fallback": true,
+  "rules": {}
+}

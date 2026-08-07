@@ -1,0 +1,29 @@
+{
+  "https://docs.volcengine.com/docs/82379?lang=zh": {
+    "platform": "volcengine-doubao",
+    "title": "火山方舟",
+    "url": "https://docs.volcengine.com/docs/82379?lang=zh",
+    "fetched_at": "2026-08-07T14:44:32.100Z",
+    "content_hash": "93f8ab40ef2df3aec65666aec110d041c2992a60909744600c47930ee83ce614",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://docs.volcengine.com/docs?lang=zh": {
+    "platform": "volcengine-doubao",
+    "title": "docs",
+    "url": "https://docs.volcengine.com/docs?lang=zh",
+    "fetched_at": "2026-08-07T14:44:32.923Z",
+    "content_hash": "f43a4c81f3bb6cea1974e04a85ffae0f0a0984caac4b18fd618aca946332e41a",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://docs.volcengine.com/docs/82379/1099455?lang=zh": {
+    "platform": "volcengine-doubao",
+    "title": "1099455",
+    "url": "https://docs.volcengine.com/docs/82379/1099455?lang=zh",
+    "fetched_at": "2026-08-07T14:44:33.776Z",
+    "content_hash": "867445f78f01ae74cae0cea86d8afc00b55d8a186e0653ed167899d9f73447b2",
+    "fetch_method": "http",
+    "status": "active"
+  }
+}

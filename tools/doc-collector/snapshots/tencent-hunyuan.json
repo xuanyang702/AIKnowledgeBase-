@@ -1,0 +1,92 @@
+{
+  "https://cloud.tencent.com/document/product/1729": {
+    "platform": "tencent-hunyuan",
+    "title": "腾讯混元大模型",
+    "url": "https://cloud.tencent.com/document/product/1729",
+    "fetched_at": "2026-08-07T14:37:52.598Z",
+    "content_hash": "626effd6eb5c7fc2bbf6e67050a648514ff99858918e710a97dd4bed07b50681",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.tencent.com/": {
+    "platform": "tencent-hunyuan",
+    "title": "腾讯云 产业智变·云启未来 - 腾讯",
+    "url": "https://cloud.tencent.com/",
+    "fetched_at": "2026-08-07T14:37:52.905Z",
+    "content_hash": "f14a25b164ddb1ab9ea051387754fb40e8bb8da4ac6e4f07843064d04ec486a4",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.tencent.com/about": {
+    "platform": "tencent-hunyuan",
+    "title": "腾讯云",
+    "url": "https://cloud.tencent.com/about",
+    "fetched_at": "2026-08-07T14:37:53.083Z",
+    "content_hash": "ff418f47db1085617c126ab88bbf9798f6f78717c2222f830982d5cebf6f396d",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.tencent.com/act": {
+    "platform": "tencent-hunyuan",
+    "title": "腾讯云最新活动_腾讯云促销优惠_代金券-腾讯云官网入口",
+    "url": "https://cloud.tencent.com/act",
+    "fetched_at": "2026-08-07T14:37:53.403Z",
+    "content_hash": "f584bdd7592d2de5beb8c86be7c87ff7e75c3e4421ceec03adcbe99c0f0d38f8",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.tencent.com/act/event/service-support": {
+    "platform": "tencent-hunyuan",
+    "title": "专业服务，快人一步",
+    "url": "https://cloud.tencent.com/act/event/service-support",
+    "fetched_at": "2026-08-07T14:37:53.628Z",
+    "content_hash": "28331cb7041629e38950a33a653b2ed7fcedd09a698315e809a243f4da41d080",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.tencent.com/act/pro/enterprise2022?page=center&s_source=https%3A%2F%2Fcloud.tencent.com%2Fact%2Fpro%2Fcenter": {
+    "platform": "tencent-hunyuan",
+    "title": "腾讯云企业服务中心",
+    "url": "https://cloud.tencent.com/act/pro/enterprise2022?page=center&s_source=https%3A%2F%2Fcloud.tencent.com%2Fact%2Fpro%2Fcenter",
+    "fetched_at": "2026-08-07T14:37:54.575Z",
+    "content_hash": "30ea20e6b21a21e0b8b17b54453affe134fb8d932b4cda10c6a6632a5a2d78df",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.tencent.com/developer/article/1523112": {
+    "platform": "tencent-hunyuan",
+    "title": "【有奖】腾讯云文档问题，你提了吗？",
+    "url": "https://cloud.tencent.com/developer/article/1523112",
+    "fetched_at": "2026-08-07T14:37:54.807Z",
+    "content_hash": "f4545e2547c3235d7d597886c4f81229c71f12be56acf8f6392c70317c1d8feb",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.tencent.com/developer/article/1610407": {
+    "platform": "tencent-hunyuan",
+    "title": "【你找茬儿，我发奖】腾讯云产品文档“捉虫”活动",
+    "url": "https://cloud.tencent.com/developer/article/1610407",
+    "fetched_at": "2026-08-07T14:37:55.044Z",
+    "content_hash": "39c2d8d4b1a22f698821e2e5319ba89bc1c1796e52eb81781394fcae1ba9d05e",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.tencent.com/developer/article/1630768": {
+    "platform": "tencent-hunyuan",
+    "title": "【你找茬儿，我发奖】腾讯云 API 文档“捉虫”活动",
+    "url": "https://cloud.tencent.com/developer/article/1630768",
+    "fetched_at": "2026-08-07T14:37:55.333Z",
+    "content_hash": "c51bffb05e909f3bb9ab0f10e5bc5235b56066d77651e232435f64f4bcc3d5f1",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.tencent.com/document/act": {
+    "platform": "tencent-hunyuan",
+    "title": "文档活动中心",
+    "url": "https://cloud.tencent.com/document/act",
+    "fetched_at": "2026-08-07T14:37:55.586Z",
+    "content_hash": "133a269b88745469f1524f269fba07f3f0562a59cb5285ae883b456e0850c165",
+    "fetch_method": "http",
+    "status": "active"
+  }
+}

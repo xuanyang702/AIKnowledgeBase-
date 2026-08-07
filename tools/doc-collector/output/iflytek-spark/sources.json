@@ -1,0 +1,106 @@
+{
+  "platform": "科大讯飞星火",
+  "generated_at": "2026-08-07T14:37:18.373Z",
+  "pages": [
+    {
+      "platform": "iflytek-spark",
+      "title": "# 星火认知大模型websocket接口文档",
+      "url": "https://www.xfyun.cn/doc/spark/Web.html",
+      "fetched_at": "2026-08-07T14:37:17.921Z",
+      "content_hash": "dfc7560f8784c28850a84b706220907f6d5a659f5145dba958776b7de9631bb2",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "api-reference"
+    },
+    {
+      "platform": "iflytek-spark",
+      "title": "讯飞开放平台-以语音交互为核心的人工智能开放平台",
+      "url": "https://www.xfyun.cn/",
+      "fetched_at": "2026-08-07T14:37:18.014Z",
+      "content_hash": "4f86d2ea6539ad8ceb47f274b6a5b709a26d430c6a0bed8770db65051a2413d6",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "iflytek-spark",
+      "title": "讯飞开放平台文档中心",
+      "url": "https://www.xfyun.cn/doc/",
+      "fetched_at": "2026-08-07T14:37:18.065Z",
+      "content_hash": "734baebe50bb4ac0a0888f8bbf615a09f5ff1ec653278540985c40f69984f886",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "iflytek-spark",
+      "title": "# 星火认知大模型服务说明",
+      "url": "https://www.xfyun.cn/doc/spark/%E6%8E%A5%E5%8F%A3%E8%AF%B4%E6%98%8E.html",
+      "fetched_at": "2026-08-07T14:37:18.116Z",
+      "content_hash": "940609c078081251f2766efabb780c2422bda55db83cb9f7e2df346b77770908",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "iflytek-spark",
+      "title": "# SparkChain 星火大模型 Android SDK集成文档",
+      "url": "https://www.xfyun.cn/doc/spark/AndroidSDK.html",
+      "fetched_at": "2026-08-07T14:37:18.164Z",
+      "content_hash": "fdb47e6e1bffd50c3db9cfa30a1ece73286deb5ba6bc1fc21363b69cefbed394",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "sdk"
+    },
+    {
+      "platform": "iflytek-spark",
+      "title": "# 星火认知大模型http接口文档",
+      "url": "https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html",
+      "fetched_at": "2026-08-07T14:37:18.203Z",
+      "content_hash": "d41faeb78de3b3c0e261943e4cdb83edef58073cffaefb011c84914b297e0296",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "api-reference"
+    },
+    {
+      "platform": "iflytek-spark",
+      "title": "# SparkChain 星火大模型 Linux SDK集成文档",
+      "url": "https://www.xfyun.cn/doc/spark/LinuxSDK.html",
+      "fetched_at": "2026-08-07T14:37:18.248Z",
+      "content_hash": "c7642501b5aee970cb0917d1426067c0cd08c591dff309d68943b381f7830ca6",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "sdk"
+    },
+    {
+      "platform": "iflytek-spark",
+      "title": "# Spark Windows SDK接入文档",
+      "url": "https://www.xfyun.cn/doc/spark/WindowsSDK.html",
+      "fetched_at": "2026-08-07T14:37:18.292Z",
+      "content_hash": "385e83e94c1c5e53409ece98346d446dba13dcae51693c1e62082f53bff5b2bf",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "sdk"
+    },
+    {
+      "platform": "iflytek-spark",
+      "title": "# WebSocket协议通用鉴权URL生成说明",
+      "url": "https://www.xfyun.cn/doc/spark/general_url_authentication.html",
+      "fetched_at": "2026-08-07T14:37:18.326Z",
+      "content_hash": "f1093e2c3ff25cb42c4d6122a7f7332704aea6c778e1933be77d6e77d56d1352",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "authentication"
+    },
+    {
+      "platform": "iflytek-spark",
+      "title": "# Spark iOS SDK接入文档",
+      "url": "https://www.xfyun.cn/doc/spark/iOSSDK.html",
+      "fetched_at": "2026-08-07T14:37:18.369Z",
+      "content_hash": "202d9291dab3b33383f79a94f3a71048d44a7f4a05b19f4edd44d1969b3bff49",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "sdk"
+    }
+  ]
+}

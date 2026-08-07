@@ -1,0 +1,9 @@
+{
+  "id": "moonshot-kimi",
+  "name": "月之暗面 Kimi",
+  "entry_urls": ["https://platform.kimi.com/docs/api/overview"],
+  "allowed_hosts": ["platform.kimi.com", "platform.kimi.ai"],
+  "max_pages": 80,
+  "browser_fallback": true,
+  "rules": {}
+}

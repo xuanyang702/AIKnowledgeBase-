@@ -1,0 +1,9 @@
+{
+  "id": "iflytek-spark",
+  "name": "科大讯飞星火",
+  "entry_urls": ["https://www.xfyun.cn/doc/spark/Web.html"],
+  "allowed_hosts": ["www.xfyun.cn"],
+  "max_pages": 80,
+  "browser_fallback": true,
+  "rules": {}
+}

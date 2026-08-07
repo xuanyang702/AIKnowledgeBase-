@@ -95,7 +95,7 @@ test("向量索引表在删除旧记录后应可继续写入新向量", async ()
     数据库,
     `INSERT INTO knowledge_chunk_vectors (chunk_id, embedding)
      VALUES (?, vec_f32(?))`,
-    [1001, JSON.stringify(new Array(512).fill(0.01))],
+    [1001, JSON.stringify(new Array(1024).fill(0.01))],
   );
   await 执行语句(
     数据库,
@@ -107,7 +107,7 @@ test("向量索引表在删除旧记录后应可继续写入新向量", async ()
     数据库,
     `INSERT INTO knowledge_chunk_vectors (chunk_id, embedding)
      VALUES (?, vec_f32(?))`,
-    [1002, JSON.stringify(new Array(512).fill(0.02))],
+    [1002, JSON.stringify(new Array(1024).fill(0.02))],
   );
 
   const 结果 = await 查询单条(

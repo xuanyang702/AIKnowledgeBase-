@@ -10,6 +10,7 @@ const documentRoutes = require("./routes/document.routes");
 const fragmentRoutes = require("./routes/fragment.routes");
 const searchRoutes = require("./routes/search.routes");
 const searchLogRoutes = require("./routes/search-log.routes");
+const { 预热文本向量模型 } = require("./utils/embedding-generator");
 
 dotenv.config();
 
@@ -67,6 +68,11 @@ app.use(errorHandler);
 
 if (require.main === module) {
   初始化数据库()
+    .then(async () => {
+      if (process.env.AI_KB_ENABLE_VECTOR_SEARCH === "true") {
+        await 预热文本向量模型();
+      }
+    })
     .then(() => {
       app.listen(port, () => {
         console.log(`AI知识库后端服务已启动，监听端口：${port}`);

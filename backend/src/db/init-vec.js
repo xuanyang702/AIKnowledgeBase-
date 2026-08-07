@@ -2,6 +2,14 @@ const path = require("node:path");
 const { platform, arch } = require("node:process");
 const { 执行语句, 查询单条 } = require("./sqlite");
 
+function 获取向量维度() {
+  return Number(
+    process.env.AI_KB_ALLOW_MOCK_EMBEDDING === "true"
+      ? 512
+      : process.env.BGE_EMBEDDING_DIMENSION || 1024,
+  );
+}
+
 function 获取向量扩展路径() {
   const 平台映射 = {
     darwin: "darwin",
@@ -57,7 +65,7 @@ async function 初始化向量索引表(数据库) {
     `CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_chunk_vectors
      USING vec0(
        chunk_id INTEGER PRIMARY KEY,
-       embedding FLOAT[512]
+       embedding FLOAT[${获取向量维度()}]
      )`,
   );
 }
@@ -72,4 +80,5 @@ module.exports = {
   加载向量扩展,
   初始化向量索引表,
   检查向量扩展是否可用,
+  获取向量维度,
 };

@@ -15,6 +15,7 @@ import {
 } from "@element-plus/icons-vue";
 import { http } from "../services/http";
 import { useUserStore } from "../stores/user.store";
+import { 渲染Markdown } from "../utils/markdown-renderer";
 
 const router = useRouter();
 const route = useRoute();
@@ -23,6 +24,7 @@ const 提交中 = ref(false);
 const 已执行检索 = ref(false);
 const 检索结果列表 = ref([]);
 const 检索引导卡片 = ref(null);
+const 受众模式 = ref("beginner");
 const 分类选项列表 = ref([]);
 const 分类加载中 = ref(false);
 const 检索统计 = reactive({
@@ -67,6 +69,19 @@ const 检索模式选项列表 = [
     label: "向量检索",
     value: "vector",
     description: "适合自然语言问题与语义近似查询",
+  },
+];
+
+const 受众模式选项列表 = [
+  {
+    label: "初学者教程",
+    value: "beginner",
+    description: "按准备、鉴权、调用和排错组织内容",
+  },
+  {
+    label: "技术原文",
+    value: "technical",
+    description: "按原始章节、参数和代码片段展示",
   },
 ];
 
@@ -198,6 +213,33 @@ function 获取分类名称(categoryId) {
   return 分类选项列表.value.find((分类项) => 分类项.id === categoryId)?.category_name || "未分类";
 }
 
+function 获取片段摘要(结果项) {
+  const 文本 = String(结果项?.chunk_text || "暂无片段正文")
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/[#*|`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return 文本.length > 220 ? `${文本.slice(0, 220)}……` : 文本;
+}
+
+function 获取渲染正文(结果项) {
+  return 渲染Markdown(结果项?.chunk_text || "暂无片段正文");
+}
+
+function 来源文本重复(来源项, 字段) {
+  const 当前文本 = 来源项?.[字段] || "";
+  if (!当前文本) {
+    return true;
+  }
+
+  if (字段 === "chunk_title") {
+    return 当前文本 === 来源项.document_title;
+  }
+
+  return 当前文本 === 来源项.chunk_title || 当前文本 === 来源项.document_title;
+}
+
 function 获取引导分组列表() {
   if (!检索引导卡片.value) {
     return [];
@@ -284,6 +326,7 @@ async function 执行检索() {
     const 响应结果 = await http.post(接口路径映射[检索表单.search_mode] || "/search/hybrid", {
       query_text: 关键词,
       category_id: 检索表单.category_id !== "" ? Number(检索表单.category_id) : undefined,
+      audience_mode: 受众模式.value,
       page: 1,
       page_size: 10,
     });
@@ -329,8 +372,8 @@ onMounted(() => {
         </p>
       </div>
 
-      <div class="crud-panel-soft px-5 py-4">
-        <p class="text-sm font-medium text-[#6b86aa]">当前可用角色</p>
+      <div class="search-user-status crud-panel-soft px-5 py-4">
+        <p class="search-user-status-label text-sm font-medium text-[#6b86aa]">当前工作身份</p>
         <div class="mt-3 flex flex-wrap gap-2">
           <el-tag
             v-for="角色 in 当前角色列表"
@@ -343,22 +386,25 @@ onMounted(() => {
       </div>
     </section>
 
-    <section class="crud-panel p-6 sm:p-8">
-        <div class="mb-6 rounded-[1.4rem] border border-sky-100 bg-[linear-gradient(135deg,rgba(239,246,255,0.98),rgba(248,250,252,0.92))] p-5 shadow-[0_18px_32px_rgba(59,130,246,0.08)]">
+    <section class="search-workspace crud-panel p-6 sm:p-8">
+        <div class="search-mode-panel mb-6 rounded-[1.4rem] border border-sky-100 bg-[linear-gradient(135deg,rgba(239,246,255,0.98),rgba(248,250,252,0.92))] p-5 shadow-[0_18px_32px_rgba(59,130,246,0.08)]">
           <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div class="max-w-3xl">
               <p class="text-xs font-semibold tracking-[0.18em] text-sky-600">SEARCH MODES</p>
-              <h3 class="mt-2 text-[1.2rem] font-semibold text-slate-900">按检索目的切换模式</h3>
+              <h3 class="mt-2 text-[1.2rem] font-semibold text-slate-900">选择合适的检索方式</h3>
               <p class="mt-2 text-sm leading-7 text-slate-600">
                 混合检索适合作为默认入口；全文检索适合精确术语；向量检索适合自然语言问题和描述性查询。
               </p>
             </div>
 
-            <div class="grid gap-3 sm:grid-cols-3">
+            <div class="search-mode-cards grid gap-3 sm:grid-cols-3">
               <div
                 v-for="模式项 in 检索模式选项列表"
                 :key="模式项.value"
-                class="rounded-2xl border border-white/80 bg-white/80 px-4 py-3 shadow-sm"
+                :class="['search-mode-card', { 'is-selected': 检索表单.search_mode === 模式项.value }]"
+                role="button"
+                tabindex="0"
+                @click="检索表单.search_mode = 模式项.value"
               >
                 <p class="text-xs font-medium tracking-[0.14em] text-slate-400">{{ 模式项.label }}</p>
                 <p class="mt-2 text-sm font-semibold text-slate-800">{{ 模式项.description }}</p>
@@ -367,8 +413,8 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="flex flex-col gap-4 lg:flex-row lg:items-end">
-          <div class="min-w-0 flex-1">
+        <div class="search-control-layout flex flex-col gap-4 lg:flex-row lg:items-end">
+          <div class="search-control-item search-query-item min-w-0 flex-1">
             <label class="mb-3 block text-sm font-medium text-slate-600">
               检索关键词
             </label>
@@ -376,7 +422,7 @@ onMounted(() => {
               v-model="检索表单.query_text"
               size="large"
               clearable
-              placeholder="请输入错误码、接口名、配置项或问题描述"
+              placeholder="例如：京东灵境云怎么调用？阿里云千问 API Key 怎么配置？"
               class="search-input"
               @keyup.enter="执行检索"
             >
@@ -388,25 +434,26 @@ onMounted(() => {
             </el-input>
           </div>
 
-          <div class="w-full lg:w-[15rem]">
+          <div class="search-control-item search-audience-item w-full lg:w-[18rem]">
             <label class="mb-3 block text-sm font-medium text-slate-600">
-              检索模式
+              展示版本
             </label>
-            <el-select
-              v-model="检索表单.search_mode"
-              size="large"
-              class="w-full"
+            <el-radio-group
+              v-model="受众模式"
+              class="!flex !w-full !flex-nowrap"
             >
-              <el-option
-                v-for="模式项 in 检索模式选项列表"
+              <el-radio-button
+                v-for="模式项 in 受众模式选项列表"
                 :key="模式项.value"
-                :label="模式项.label"
-                :value="模式项.value"
-              />
-            </el-select>
+                :label="模式项.value"
+                class="!flex-1"
+              >
+                {{ 模式项.label }}
+              </el-radio-button>
+            </el-radio-group>
           </div>
 
-          <div class="w-full lg:w-[15rem]">
+          <div class="search-control-item search-category-item w-full lg:w-[15rem]">
             <label class="mb-3 block text-sm font-medium text-slate-600">
               知识分类
             </label>
@@ -431,7 +478,7 @@ onMounted(() => {
           <el-button
             type="primary"
             size="large"
-            class="!h-12 !rounded-xl !border-0 !bg-slate-950 !px-8 !text-base !font-semibold hover:!bg-slate-800"
+            class="search-submit-button !h-10 !rounded-xl !border-0 !bg-slate-950 !px-8 !text-base !font-semibold hover:!bg-slate-800"
             :loading="提交中"
             :disabled="提交中"
             @click="执行检索"
@@ -451,7 +498,7 @@ onMounted(() => {
         </div>
 
         <section
-          v-if="检索引导卡片"
+          v-if="检索引导卡片 && 受众模式 === 'beginner'"
           class="mt-6 rounded-[1.6rem] border border-emerald-100 bg-[linear-gradient(135deg,rgba(236,253,245,0.96),rgba(248,250,252,0.96))] p-6 shadow-[0_18px_32px_rgba(16,185,129,0.08)]"
         >
           <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -523,8 +570,17 @@ onMounted(() => {
                     class="text-xs leading-6 text-slate-600"
                   >
                     <span class="font-medium text-slate-800">{{ 来源项.document_title }}</span>
-                    <span v-if="来源项.chunk_title"> · {{ 来源项.chunk_title }}</span>
-                    <span v-if="来源项.source_path"> · {{ 来源项.source_path }}</span>
+                    <span v-if="!来源文本重复(来源项, 'chunk_title')"> · {{ 来源项.chunk_title }}</span>
+                    <span v-if="!来源文本重复(来源项, 'source_path')"> · {{ 来源项.source_path }}</span>
+                    <a
+                      v-if="来源项.source_url"
+                      :href="来源项.source_url"
+                      target="_blank"
+                      rel="noreferrer"
+                      class="ml-2 font-semibold text-sky-700 hover:text-sky-900"
+                    >
+                      查看官方原文
+                    </a>
                   </li>
                 </ul>
               </div>
@@ -545,7 +601,7 @@ onMounted(() => {
           <article
             v-for="结果项 in 检索结果列表"
             :key="结果项.id"
-            class="crud-panel p-6"
+            class="search-result-card crud-panel p-6"
           >
             <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div class="min-w-0 flex-1">
@@ -569,15 +625,25 @@ onMounted(() => {
                 >
                   {{ 结果项.chunk_title }}
                 </h4>
-                <p class="mt-4 text-base leading-7 text-slate-700">
-                  {{ 结果项.chunk_text || "暂无片段正文" }}
-                </p>
+                <div
+                  class="search-result-content mt-4 text-base leading-7 text-slate-700"
+                  v-html="获取渲染正文(结果项)"
+                />
                 <p
                   v-if="结果项.source_path"
                   class="mt-3 text-xs font-medium text-slate-500"
                 >
                   来源位置：{{ 结果项.source_path }}
                 </p>
+                <a
+                  v-if="结果项.source_url"
+                  :href="结果项.source_url"
+                  target="_blank"
+                  rel="noreferrer"
+                  class="mt-3 inline-flex text-sm font-semibold text-sky-700 hover:text-sky-900"
+                >
+                  查看官方原文
+                </a>
               </div>
 
               <div class="grid min-w-[11rem] gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
@@ -609,6 +675,284 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.search-user-status {
+  min-width: 174px;
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(35, 65, 115, 0.035);
+}
+
+.search-user-status-label {
+  color: #6b86aa;
+}
+
+.search-mode-panel {
+  overflow: hidden;
+}
+
+.search-mode-panel > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.85fr) minmax(0, 1.65fr);
+  align-items: center;
+  gap: 28px;
+}
+
+.search-mode-cards {
+  min-width: 0;
+}
+
+.search-mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 78px;
+  padding: 14px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(46, 86, 155, 0.05);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.search-mode-card:hover {
+  transform: translateY(-2px);
+  border-color: #b7cef5;
+  box-shadow: 0 9px 18px rgba(46, 86, 155, 0.1);
+}
+
+.search-mode-card.is-selected {
+  border-color: #78a2f4;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(59, 109, 246, 0.1), 0 9px 18px rgba(46, 86, 155, 0.08);
+}
+
+.search-mode-card::before {
+  display: block;
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #b4c4dc;
+  content: "";
+}
+
+.search-mode-card.is-selected::before {
+  background: #3b6df6;
+  box-shadow: 0 0 0 4px rgba(59, 109, 246, 0.12);
+}
+
+.search-control-layout {
+  display: grid !important;
+  grid-template-columns: minmax(260px, 0.75fr) minmax(340px, 1.3fr) minmax(220px, 0.8fr) 96px;
+  align-items: end;
+  gap: 18px;
+}
+
+.search-control-layout > div {
+  width: auto !important;
+}
+
+.search-control-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-control-item > label {
+  flex: 0 0 auto;
+  margin-bottom: 0 !important;
+  white-space: nowrap;
+}
+
+.search-control-item > .el-input,
+.search-control-item > .el-select,
+.search-control-item > .el-radio-group {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.search-query-item > label {
+  color: #526984;
+}
+
+.search-audience-item,
+.search-category-item {
+  min-width: 0;
+}
+
+/* Put the audience choice before the keyword field without changing the form bindings. */
+.search-control-layout > div:nth-child(1) {
+  order: 2;
+}
+
+.search-control-layout > div:nth-child(2) {
+  order: 1;
+}
+
+.search-control-layout > div:nth-child(3) {
+  order: 3;
+}
+
+.search-control-layout > .search-submit-button {
+  order: 4;
+}
+
+.search-control-layout .el-radio-group {
+  height: 48px;
+  min-height: 48px;
+}
+
+:deep(.search-control-layout .el-radio-group) {
+  display: flex !important;
+  width: 100%;
+  gap: 0 !important;
+}
+
+:deep(.search-control-layout .el-radio-button) {
+  flex: 1 1 0;
+}
+
+:deep(.search-control-layout .el-radio-button__inner) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  width: 100%;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+:deep(.search-control-layout .el-radio-button:first-child .el-radio-button__inner) {
+  border-radius: 10px 0 0 10px;
+}
+
+:deep(.search-control-layout .el-radio-button:last-child .el-radio-button__inner) {
+  border-radius: 0 10px 10px 0;
+}
+
+.search-submit-button {
+  min-width: 96px;
+  padding-left: 18px !important;
+  padding-right: 18px !important;
+}
+
+.el-button.search-submit-button {
+  height: 40px !important;
+  min-height: 40px !important;
+  line-height: 38px !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.search-audience-item .el-radio-group {
+  height: 40px;
+  min-height: 40px;
+}
+
+:deep(.search-audience-item .el-radio-button__inner) {
+  height: 40px;
+}
+
+.search-result-card {
+  box-shadow: 0 8px 22px rgba(35, 65, 115, 0.045);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.search-result-card:hover {
+  border-color: #c8d9f4;
+  box-shadow: 0 12px 26px rgba(35, 65, 115, 0.08);
+}
+
+:deep(.search-result-content h1),
+:deep(.search-result-content h2),
+:deep(.search-result-content h3) {
+  margin: 1.1rem 0 0.55rem;
+  color: #183153;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+:deep(.search-result-content h1) { font-size: 1.1rem; }
+:deep(.search-result-content h2) { font-size: 1rem; }
+:deep(.search-result-content h3) { font-size: 0.95rem; }
+
+:deep(.search-result-content p) {
+  margin: 0.65rem 0;
+  white-space: normal;
+}
+
+:deep(.search-result-content ul),
+:deep(.search-result-content ol) {
+  margin: 0.7rem 0;
+  padding-left: 1.5rem;
+}
+
+:deep(.search-result-content li) {
+  margin: 0.3rem 0;
+}
+
+:deep(.search-result-content pre) {
+  max-width: 100%;
+  margin: 0.9rem 0;
+  overflow-x: auto;
+  padding: 0.9rem 1rem;
+  border-radius: 0.7rem;
+  background: #172033;
+  color: #e5edf9;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  white-space: pre;
+}
+
+:deep(.search-result-content code) {
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.3rem;
+  background: #eef3fa;
+  color: #24548d;
+  font-size: 0.88em;
+}
+
+:deep(.search-result-content pre code) {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+:deep(.search-result-content .markdown-table-wrap) {
+  max-width: 100%;
+  margin: 0.9rem 0;
+  overflow-x: auto;
+  border: 1px solid #e1e8f2;
+  border-radius: 0.7rem;
+}
+
+:deep(.search-result-content table) {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+:deep(.search-result-content th),
+:deep(.search-result-content td) {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid #e8eef6;
+  text-align: left;
+  vertical-align: top;
+}
+
+:deep(.search-result-content th) {
+  background: #f5f8fc;
+  color: #284364;
+  font-weight: 700;
+}
+
+:deep(.search-result-content a) {
+  color: #0369a1;
+  text-decoration: underline;
+}
+
 :deep(.search-input .el-input__wrapper) {
   border-radius: 1rem;
   box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.22) inset;
@@ -617,5 +961,69 @@ onMounted(() => {
 
 :deep(.search-input .el-input__wrapper.is-focus) {
   box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.72) inset;
+}
+
+@media (max-width: 1280px) {
+  .search-control-layout {
+    grid-template-columns: minmax(280px, 1fr) minmax(220px, 0.9fr) 112px;
+  }
+
+  .search-control-layout > div:first-child {
+    grid-column: span 2;
+  }
+
+  .search-submit-button {
+    grid-column: 3;
+  }
+}
+
+@media (max-width: 900px) {
+  .search-mode-panel > div:first-child {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .search-control-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search-control-layout > div:first-child,
+  .search-submit-button {
+    grid-column: span 2;
+  }
+
+  .search-control-item {
+    align-items: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .search-user-status {
+    width: 100%;
+  }
+
+  .search-mode-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .search-control-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .search-control-layout > div:first-child,
+  .search-submit-button {
+    grid-column: auto;
+  }
+
+  .search-submit-button {
+    width: 100%;
+  }
+
+  .search-control-item {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 10px;
+  }
 }
 </style>

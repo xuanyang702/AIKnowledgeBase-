@@ -1,0 +1,9 @@
+{
+  "id": "volcengine-doubao",
+  "name": "火山方舟/豆包",
+  "entry_urls": ["https://www.volcengine.com/docs/82379"],
+  "allowed_hosts": ["www.volcengine.com", "volcengine.com", "docs.volcengine.com", "ark.cn-beijing.volces.com"],
+  "max_pages": 100,
+  "browser_fallback": true,
+  "rules": {}
+}

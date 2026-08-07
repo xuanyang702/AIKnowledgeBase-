@@ -1,0 +1,9 @@
+{
+  "id": "zhipu-ai",
+  "name": "智谱 AI",
+  "entry_urls": ["https://open.bigmodel.cn/dev/api"],
+  "allowed_hosts": ["open.bigmodel.cn", "docs.bigmodel.cn"],
+  "max_pages": 80,
+  "browser_fallback": true,
+  "rules": {}
+}

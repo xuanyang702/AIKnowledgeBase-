@@ -233,7 +233,10 @@ async function 退出登录() {
           <span
             v-for="(标签, 索引) in 顶部快捷标签"
             :key="标签"
-            :class="['crud-header-tab', { 'is-active': 索引 === 0 }]"
+            :class="['crud-header-tab', {
+              'is-active': 标签 === 当前模块标题
+                || (索引 === 0 && !顶部快捷标签.includes(当前模块标题)),
+            }]"
           >
             {{ 标签 }}
           </span>

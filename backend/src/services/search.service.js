@@ -7,11 +7,36 @@ const {
 const { 加载向量扩展 } = require("../db/init-vec");
 const { 初始化全文检索表 } = require("../db/init-fts");
 const 检索日志模型 = require("../models/search-log.model");
-const { 生成文本向量 } = require("../utils/embedding-generator");
+const {
+  生成文本向量,
+  生成模拟向量,
+  默认向量维度,
+} = require("../utils/embedding-generator");
 
 const 全文检索权重 = 0.6;
 const 向量检索权重 = 0.4;
 const 默认候选数量 = 50;
+const 向量请求超时毫秒 = 3000;
+
+function 带向量超时(执行函数, timeoutMs = 向量请求超时毫秒) {
+  let 定时器;
+  const 超时承诺 = new Promise((resolve, reject) => {
+    定时器 = setTimeout(() => reject(new Error("向量模型响应超时，已自动使用全文检索")), timeoutMs);
+  });
+
+  return Promise.race([
+    Promise.resolve().then(执行函数),
+    超时承诺,
+  ]).finally(() => clearTimeout(定时器));
+}
+
+function 生成检索向量(text) {
+  if (process.env.AI_KB_ALLOW_MOCK_EMBEDDING === "true") {
+    return Promise.resolve(生成模拟向量(text));
+  }
+
+  return 带向量超时(() => 生成文本向量(text));
+}
 const 平台定义列表 = [
   { key: "jdcloud-lingjing", label: "京东云灵境", aliases: ["京东灵境云", "京东云灵境", "灵境云", "灵境", "jdcloud", "lingjing"] },
   { key: "aliyun-bailian", label: "阿里云百炼", aliases: ["阿里云百炼", "百炼", "dashscope", "model studio", "bailian"] },
@@ -75,6 +100,24 @@ function 构建全文检索候选查询(queryText) {
     if (词项.includes("京东云")) {
       扩展词列表.push("京东");
       扩展词列表.push("云");
+    }
+  }
+
+  // 中文平台名常常没有空格，按连续双字词扩展，避免“京东灵境云”无法命中“京东云灵境”。
+  const 无空格查询 = 原始文本.toLowerCase().replace(/\s+/g, "");
+  for (const 平台定义 of 平台定义列表) {
+    const 别名列表 = [平台定义.label, ...(平台定义.aliases || [])];
+    if (!别名列表.some((别名) => 无空格查询.includes(String(别名).toLowerCase().replace(/\s+/g, "")))) {
+      continue;
+    }
+
+    for (const 别名 of 别名列表) {
+      const 连续中文 = String(别名).replace(/[^\u4e00-\u9fa5]/g, "");
+      if (连续中文.length < 2) continue;
+      扩展词列表.push(连续中文);
+      for (let 索引 = 0; 索引 < 连续中文.length - 1; 索引 += 1) {
+        扩展词列表.push(连续中文.slice(索引, 索引 + 2));
+      }
     }
   }
 
@@ -224,7 +267,7 @@ async function 确保片段向量表存在(数据库) {
     `CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_chunk_vectors
      USING vec0(
        chunk_id INTEGER PRIMARY KEY,
-       embedding FLOAT[512]
+       embedding FLOAT[${默认向量维度}]
      )`,
   );
 }
@@ -311,7 +354,7 @@ async function 重建全部片段向量索引(数据库) {
   );
 
   for (const 片段 of 全部片段列表) {
-    const embedding = await 生成文本向量(
+    const embedding = await 生成检索向量(
       `${片段.chunk_title || ""}\n${片段.chunk_text || ""}\n${片段.keyword_hint || ""}`.trim(),
     );
     await 写入片段向量(数据库, 片段.id, embedding);
@@ -319,20 +362,33 @@ async function 重建全部片段向量索引(数据库) {
 }
 
 async function 确保检索向量索引已就绪() {
-  const 数据库 = await 获取数据库实例();
-  try {
-    await 确保片段向量表存在(数据库);
-    const 缺失向量片段列表 = await 查询缺失向量片段(数据库);
+  const 使用模拟向量 = process.env.AI_KB_ALLOW_MOCK_EMBEDDING === "true";
 
-    for (const 片段 of 缺失向量片段列表) {
-      const embedding = await 生成文本向量(
-        `${片段.chunk_title || ""}\n${片段.chunk_text || ""}\n${片段.keyword_hint || ""}`.trim(),
-      );
-      await 写入片段向量(数据库, 片段.id, embedding);
-    }
-  } catch (error) {
-    await 重建全部片段向量索引(数据库);
+  if (process.env.AI_KB_ENABLE_VECTOR_SEARCH === "false" && !使用模拟向量) {
+    return false;
   }
+
+  const 数据库 = await 获取数据库实例();
+  await 确保片段向量表存在(数据库);
+  const 缺失向量片段列表 = await 查询缺失向量片段(数据库);
+
+  // 不在用户检索请求中同步生成整库向量，避免首次检索被数百次模型启动阻塞。
+  // 向量索引可通过离线导入或显式开启在线构建后补齐。
+  const 允许在线构建 = process.env.AI_KB_BUILD_VECTORS_ON_SEARCH === "true"
+    || 使用模拟向量;
+
+  if (缺失向量片段列表.length > 0 && !允许在线构建) {
+    return false;
+  }
+
+  for (const 片段 of 缺失向量片段列表) {
+    const embedding = await 生成检索向量(
+      `${片段.chunk_title || ""}\n${片段.chunk_text || ""}\n${片段.keyword_hint || ""}`.trim(),
+    );
+    await 写入片段向量(数据库, 片段.id, embedding);
+  }
+
+  return true;
 }
 
 async function 确保全文检索索引已就绪() {
@@ -348,7 +404,8 @@ async function 确保全文检索索引已就绪() {
 async function 执行全文检索(queryText, categoryId, 候选数量 = 默认候选数量) {
   const 数据库 = await 获取数据库实例();
   const { SQL片段, 参数列表 } = 构建分类筛选SQL(categoryId, "kc");
-  const { MATCH查询 } = 构建全文检索候选查询(queryText);
+  const { 原始查询, MATCH查询 } = 构建全文检索候选查询(queryText);
+  const 文档标题匹配 = `%${原始查询}%`;
 
   const 结果列表 = await 查询多条(
     数据库,
@@ -373,11 +430,19 @@ async function 执行全文检索(queryText, categoryId, 候选数量 = 默认�
     FROM knowledge_chunks_fts
     INNER JOIN knowledge_chunks kc ON kc.id = knowledge_chunks_fts.chunk_id
     INNER JOIN documents d ON d.id = kc.document_id
-    WHERE knowledge_chunks_fts MATCH ?
+    WHERE (
+      kc.id IN (
+        SELECT chunk_id
+        FROM knowledge_chunks_fts
+        WHERE knowledge_chunks_fts MATCH ?
+      )
+      OR d.title LIKE ?
+      OR d.source_url LIKE ?
+    )
     ${SQL片段}
     ORDER BY bm25_score ASC, kc.updated_at DESC, kc.id DESC
     LIMIT ?`,
-    [MATCH查询, ...参数列表, 候选数量],
+    [MATCH查询, 文档标题匹配, 文档标题匹配, ...参数列表, 候选数量],
   );
 
   return 结果列表.map((结果项) => ({
@@ -388,8 +453,13 @@ async function 执行全文检索(queryText, categoryId, 候选数量 = 默认�
 
 async function 执行向量检索(queryText, categoryId, 候选数量 = 默认候选数量) {
   const 数据库 = await 获取数据库实例();
-  await 确保检索向量索引已就绪();
-  const queryEmbedding = await 生成文本向量(queryText);
+  const 向量索引已就绪 = await 确保检索向量索引已就绪();
+
+  if (!向量索引已就绪) {
+    return [];
+  }
+
+  const queryEmbedding = await 生成检索向量(queryText);
   const { SQL片段, 参数列表 } = 构建分类筛选SQL(categoryId, "kc");
 
   const 结果列表 = await 查询多条(
@@ -523,7 +593,7 @@ async function 保障检索基础设施() {
   await 确保检索向量索引已就绪();
 }
 
-function 记录检索日志({
+async function 记录检索日志({
   userId,
   queryText,
   searchMode,
@@ -533,18 +603,49 @@ function 记录检索日志({
   topChunkId,
 }) {
   if (userId === undefined) {
-    return Promise.resolve();
+    return null;
   }
 
-  return 检索日志模型.createSearchLog({
-    user_id: userId,
-    query_text: queryText,
-    search_mode: searchMode,
-    category_id: categoryId ?? null,
-    result_count: total,
-    latency_ms: latencyMs,
-    top_chunk_id: topChunkId ?? null,
-  });
+  const 数据库 = await 获取数据库实例();
+  const 用户 = await 查询单条(
+    数据库,
+    "SELECT id FROM users WHERE id = ?",
+    [userId],
+  );
+
+  if (!用户) {
+    return null;
+  }
+
+  const 分类 = categoryId === undefined || categoryId === null
+    ? null
+    : await 查询单条(
+        数据库,
+        "SELECT id FROM categories WHERE id = ?",
+        [categoryId],
+      );
+  const 片段 = topChunkId === undefined || topChunkId === null
+    ? null
+    : await 查询单条(
+        数据库,
+        "SELECT id FROM knowledge_chunks WHERE id = ?",
+        [topChunkId],
+      );
+
+  try {
+    return await 检索日志模型.createSearchLog({
+      user_id: 用户.id,
+      query_text: queryText,
+      search_mode: searchMode,
+      category_id: 分类?.id ?? null,
+      result_count: total,
+      latency_ms: latencyMs,
+      top_chunk_id: 片段?.id ?? null,
+    });
+  } catch (error) {
+    console.warn(`检索日志写入失败，不影响检索结果：${error.message}`);
+    return null;
+  }
 }
 
 function 截取说明文本(text, maxLength = 88) {
@@ -602,8 +703,78 @@ function 推断平台提示(queryText, list) {
   return "通用平台";
 }
 
-function 去重追加(列表, 文本) {
-  const 内容 = 截取说明文本(文本);
+function 是原始响应示例(文本) {
+  return /```(?:json)?|"(?:requestId|appId|taskResults|finishedTime|errorParamName)"\s*:|\b(?:taskResults|finishedTime)\s*:/i.test(
+    String(文本 || ""),
+  );
+}
+
+function 是代码或结构化示例(文本) {
+  const 内容 = String(文本 || "");
+  return 是原始响应示例(内容)
+    || /```|\b(?:public\s+class|class\s+\w+|curl\s+-|import\s+\w+|const\s+\w+|function\s+\w+)\b|\.builder\s*\(|\b(?:GET|POST)\s+https?:\/\/|;\s*(?:\/\/|\w)/i.test(内容);
+}
+
+function 是Markdown表格(文本) {
+  return /(^|\n)\s*\|?.+\|.+\|?\s*\n\s*\|?\s*:?-{3,}:?\s*\|\s*:?-{3,}:?/m.test(String(文本 || ""));
+}
+
+function 清理引导文字(文本) {
+  return String(文本 || "")
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/[*_`~]/g, "")
+    .replace(/\|/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function 生成初学者说明(结果项, 分组) {
+  const 文本 = String(结果项.chunk_text || "").trim();
+  const 标题 = 清理引导文字(结果项.chunk_title);
+
+  if (是Markdown表格(文本)) {
+    const 重点说明 = {
+      preparation: "账号、服务权限和可用模型",
+      authentication: "API Key、Token、Authorization 请求头和密钥有效期",
+      call_steps: "请求地址、请求头、请求参数和必填字段",
+      result_query: "任务 ID、任务状态、结果内容和错误信息",
+      common_errors: "错误码、错误原因、处理建议和重试条件",
+    };
+    return `请阅读“${标题 || "字段说明"}”表格，重点查看${重点说明[分组] || "字段名称、类型和使用说明"}。表格中的“类型”表示数据格式，“说明”表示这个字段什么时候使用。`;
+  }
+
+  if (文本 && !是代码或结构化示例(`${标题} ${文本}`)) {
+    return 清理引导文字(截取说明文本(文本));
+  }
+
+  const 重点说明 = {
+    preparation: "账号、服务权限和可用模型",
+    authentication: "API Key、Token 或 Authorization 请求头",
+    call_steps: "请求地址、请求头、请求参数和调用方式",
+    result_query: "返回的任务 ID、查询接口和任务状态",
+    common_errors: "错误码、错误信息、权限和密钥有效期",
+  };
+  const 重点 = 重点说明[分组] || "请求参数和返回结果";
+  return `请阅读“${标题 || "相关接口说明"}”章节，重点查看${重点}。`;
+}
+
+function 选择引导首条结果(list) {
+  return [...list].sort((left, right) => {
+    const 评分 = (item) => {
+      const title = String(item.chunk_title || "");
+      const text = String(item.chunk_text || "");
+      let score = 0;
+      if (/准备|开通|鉴权|认证|调用|接口|流程|快速开始|请求/i.test(title)) score += 8;
+      if (/apikey|authorization|bearer|endpoint|curl|请求头|请求地址/i.test(text)) score += 4;
+      if (是代码或结构化示例(`${title} ${text}`)) score -= 10;
+      return score;
+    };
+    return 评分(right) - 评分(left);
+  })[0] || list[0];
+}
+
+function 去重追加(列表, 文本, 结果项, 分组) {
+  const 内容 = 清理引导文字(结果项 ? 生成初学者说明(结果项, 分组) : 截取说明文本(文本));
   if (!内容) {
     return;
   }
@@ -616,15 +787,17 @@ function 去重追加(列表, 文本) {
 function 创建来源项(结果项) {
   return {
     id: 结果项.id,
-    document_title: 结果项.document_title || "未知文档",
-    chunk_title: 结果项.chunk_title || "未命名片段",
-    source_path: 结果项.source_path || "未知位置",
+    document_title: 清理引导文字(结果项.document_title || "未知文档"),
+    chunk_title: 清理引导文字(结果项.chunk_title || "未命名片段"),
+    source_path: 清理引导文字(结果项.source_path || "未知位置"),
+    source_url: 结果项.source_url || null,
   };
 }
 
 function 去重追加来源(列表, 结果项) {
   const 来源项 = 创建来源项(结果项);
-  if (!列表.some((已有项) => 已有项.id === 来源项.id)) {
+  const 来源键 = [来源项.document_title, 来源项.chunk_title, 来源项.source_path, 来源项.source_url || ""].join("|");
+  if (!列表.some((已有项) => [已有项.document_title, 已有项.chunk_title, 已有项.source_path, 已有项.source_url || ""].join("|") === 来源键)) {
     列表.push(来源项);
   }
 }
@@ -634,7 +807,7 @@ function 构建步骤化引导(queryText, list) {
     return undefined;
   }
 
-  const 首条结果 = list[0];
+  const 首条结果 = 选择引导首条结果(list);
   const 合并正文 = list
     .map((结果项) => [结果项.chunk_title, 结果项.chunk_text, 结果项.keyword_hint].filter(Boolean).join(" "))
     .join(" ");
@@ -658,27 +831,27 @@ function 构建步骤化引导(queryText, list) {
       .join(" ");
 
     if (/准备|开通|申请|权限|前提|账号/i.test(文本)) {
-      去重追加(准备事项, 结果项.chunk_text || 结果项.chunk_title);
+      去重追加(准备事项, null, 结果项, "preparation");
       去重追加来源(引用来源.preparation, 结果项);
     }
 
     if (/apikey|api key|appkey|token|authorization|bearer|鉴权|令牌/i.test(文本)) {
-      去重追加(鉴权说明, 结果项.chunk_text || 结果项.chunk_title);
+      去重追加(鉴权说明, null, 结果项, "authentication");
       去重追加来源(引用来源.authentication, 结果项);
     }
 
     if (/调用|接口|submit|request|header|参数|请求头|异步任务|task/i.test(文本)) {
-      去重追加(调用步骤, 结果项.chunk_text || 结果项.chunk_title);
+      去重追加(调用步骤, null, 结果项, "call_steps");
       去重追加来源(引用来源.call_steps, 结果项);
     }
 
     if (/查询|结果|状态|gentaskid|轮询/i.test(文本)) {
-      去重追加(结果查询, 结果项.chunk_text || 结果项.chunk_title);
+      去重追加(结果查询, null, 结果项, "result_query");
       去重追加来源(引用来源.result_query, 结果项);
     }
 
     if (/错误|失败|401|403|404|过期|无权限|权限不足/i.test(文本)) {
-      去重追加(常见错误, 结果项.chunk_text || 结果项.chunk_title);
+      去重追加(常见错误, null, 结果项, "common_errors");
       去重追加来源(引用来源.common_errors, 结果项);
     }
   }
@@ -726,7 +899,7 @@ function 构建步骤化引导(queryText, list) {
   return {
     title: `问题引导：${queryText}`,
     platform_hint: 推断平台提示(queryText, list),
-    core_answer: 截取说明文本(首条结果.chunk_text || 首条结果.chunk_title || ""),
+    core_answer: "这组文档建议按“准备账号和权限 → 配置密钥 → 提交调用请求 → 查询结果 → 排查错误”的顺序阅读。代码和 JSON 示例只用于最后核对，不需要一开始逐字段理解。",
     reference_document: 首条结果.document_title || "未知文档",
     preparation: 准备事项,
     authentication: 鉴权说明,
@@ -738,9 +911,31 @@ function 构建步骤化引导(queryText, list) {
   };
 }
 
+function 排序全文结果(queryText, results) {
+  const 查询 = String(queryText || "").toLowerCase();
+  const 是否错误查询 = /错误|失败|响应|状态码|error|401|403|404/i.test(查询);
+  return [...results].sort((left, right) => {
+    const 评分 = (item) => {
+      const title = String(item.chunk_title || "").toLowerCase();
+      const text = String(item.chunk_text || "").toLowerCase();
+      let score = Number(item.fts_raw_score || 0);
+      if (/准备|开通|鉴权|认证|调用|接口|流程|请求|参数|快速开始|quickstart/i.test(title)) score += 10;
+      if (/apikey|authorization|bearer|endpoint|curl|请求头|请求地址|submit|gentaskid/i.test(text)) score += 5;
+      if (!是否错误查询 && /成功响应|失败响应|taskresults|finishedtime|errmsg|result:/i.test(title + text)) score -= 8;
+      return score;
+    };
+    return 评分(right) - 评分(left);
+  });
+}
+
+function 规范化受众模式(audienceMode) {
+  return audienceMode === "technical" ? "technical" : "beginner";
+}
+
 async function ftsSearch({
   query_text: queryText,
   category_id: categoryId,
+  audience_mode: audienceMode = "beginner",
   page = 1,
   page_size: pageSize = 10,
   user_id: userId,
@@ -757,7 +952,7 @@ async function ftsSearch({
 
   const 标准化关键词 = String(queryText).trim();
   const 开始时间 = Date.now();
-  const 全文结果列表 = await 执行全文检索(标准化关键词, categoryId);
+  const 全文结果列表 = 排序全文结果(标准化关键词, await 执行全文检索(标准化关键词, categoryId));
   const total = 全文结果列表.length;
   const offset = (当前页码 - 1) * 每页数量;
   const list = 全文结果列表
@@ -805,6 +1000,10 @@ async function ftsSearch({
     page_size: 每页数量,
     latency_ms: latencyMs,
     search_mode: "fts",
+    audience_mode: 规范化受众模式(audienceMode),
+    guide: 规范化受众模式(audienceMode) === "beginner"
+      ? 构建步骤化引导(标准化关键词, list)
+      : undefined,
     list,
   };
 }
@@ -891,6 +1090,7 @@ async function vectorSearch({
 async function hybridSearch({
   query_text: queryText,
   category_id: categoryId,
+  audience_mode: audienceMode = "beginner",
   page = 1,
   page_size: pageSize = 10,
   user_id: userId,
@@ -939,7 +1139,10 @@ async function hybridSearch({
     page_size: 每页数量,
     latency_ms: latencyMs,
     search_mode: "hybrid",
-    guide: 构建步骤化引导(标准化关键词, list),
+    audience_mode: 规范化受众模式(audienceMode),
+    guide: 规范化受众模式(audienceMode) === "beginner"
+      ? 构建步骤化引导(标准化关键词, list)
+      : undefined,
     list,
   };
 }
@@ -952,4 +1155,10 @@ module.exports = {
   执行向量检索,
   确保全文检索索引已就绪,
   确保检索向量索引已就绪,
+  构建步骤化引导,
+  生成初学者说明,
+  选择引导首条结果,
+  规范化受众模式,
+  构建全文检索候选查询,
+  带向量超时,
 };

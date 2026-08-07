@@ -1,0 +1,9 @@
+{
+  "id": "deepseek",
+  "name": "DeepSeek",
+  "entry_urls": ["https://api-docs.deepseek.com/"],
+  "allowed_hosts": ["api-docs.deepseek.com"],
+  "max_pages": 60,
+  "browser_fallback": true,
+  "rules": {}
+}

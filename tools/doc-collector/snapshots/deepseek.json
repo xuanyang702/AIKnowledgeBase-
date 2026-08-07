@@ -1,0 +1,92 @@
+{
+  "https://api-docs.deepseek.com/": {
+    "platform": "deepseek",
+    "title": "Your First API Call",
+    "url": "https://api-docs.deepseek.com/",
+    "fetched_at": "2026-08-07T14:37:13.778Z",
+    "content_hash": "59b417c081f4b075d95e9f240f1509f146022f048d68025ebc6b8d30ffcc5db9",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://api-docs.deepseek.com/api/create-chat-completion/": {
+    "platform": "deepseek",
+    "title": "Chat Completions API",
+    "url": "https://api-docs.deepseek.com/api/create-chat-completion/",
+    "fetched_at": "2026-08-07T14:37:14.247Z",
+    "content_hash": "d035c5c63955ddf2cc5cac1625b4978ca92a7a69c2087305e309035ae08d0f32",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://api-docs.deepseek.com/guides/anthropic_api/": {
+    "platform": "deepseek",
+    "title": "Using the Anthropic API",
+    "url": "https://api-docs.deepseek.com/guides/anthropic_api/",
+    "fetched_at": "2026-08-07T14:37:14.956Z",
+    "content_hash": "c413450d763c7ac42962ac265d148078c1cfd9de1a27d073a29d0e48685968ff",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://api-docs.deepseek.com/guides/chat_prefix_completion/": {
+    "platform": "deepseek",
+    "title": "Chat Prefix Completion (Beta)",
+    "url": "https://api-docs.deepseek.com/guides/chat_prefix_completion/",
+    "fetched_at": "2026-08-07T14:37:15.412Z",
+    "content_hash": "84fa08fb9fa5249af73727305ef2c9f36d18db717408f5e37ff62773992b5d4e",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://api-docs.deepseek.com/guides/fim_completion/": {
+    "platform": "deepseek",
+    "title": "FIM Completion (Beta)",
+    "url": "https://api-docs.deepseek.com/guides/fim_completion/",
+    "fetched_at": "2026-08-07T14:37:15.694Z",
+    "content_hash": "b75b34b51692091f7e838d48c31ef3272d42208103562c6797319807cb526344",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://api-docs.deepseek.com/guides/json_mode/": {
+    "platform": "deepseek",
+    "title": "JSON Output",
+    "url": "https://api-docs.deepseek.com/guides/json_mode/",
+    "fetched_at": "2026-08-07T14:37:16.292Z",
+    "content_hash": "b62cc73ab585e67c80459d5b728ec58eecd0365b9f57ffb515dd7e177c03eea0",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://api-docs.deepseek.com/guides/kv_cache/": {
+    "platform": "deepseek",
+    "title": "Context Caching",
+    "url": "https://api-docs.deepseek.com/guides/kv_cache/",
+    "fetched_at": "2026-08-07T14:37:16.862Z",
+    "content_hash": "02ede3c823d43f0b921c1d4a2361cbceb165dcf619d5d90ffd02f32ca64dfc74",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://api-docs.deepseek.com/guides/multi_round_chat/": {
+    "platform": "deepseek",
+    "title": "Multi-round Conversation",
+    "url": "https://api-docs.deepseek.com/guides/multi_round_chat/",
+    "fetched_at": "2026-08-07T14:37:17.128Z",
+    "content_hash": "c23536e6506a20d141cb0ca9ad40ff331d624655d0975b4c87a892b22a1f2f22",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://api-docs.deepseek.com/guides/responses_api/": {
+    "platform": "deepseek",
+    "title": "Using the Responses API",
+    "url": "https://api-docs.deepseek.com/guides/responses_api/",
+    "fetched_at": "2026-08-07T14:37:17.456Z",
+    "content_hash": "ff02ada1bdc0cdc612330819e8d0e1d0a7535b8e57ad28ab1256d8a9a68508e5",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://api-docs.deepseek.com/guides/thinking_mode/": {
+    "platform": "deepseek",
+    "title": "Thinking Mode",
+    "url": "https://api-docs.deepseek.com/guides/thinking_mode/",
+    "fetched_at": "2026-08-07T14:37:17.683Z",
+    "content_hash": "fe6231ed5073565c26adec1253a31e07be5dcd3ccd901afbca99c26ca8f77161",
+    "fetch_method": "http",
+    "status": "active"
+  }
+}

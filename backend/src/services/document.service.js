@@ -136,10 +136,94 @@ async function 处理上传文档({
   }
 }
 
+async function 替换文档内容(documentId, {
+  title,
+  category_id,
+  file_name,
+  file_type,
+  file_path,
+  raw_text,
+  source_url,
+  source_status,
+  verification_status,
+  corpus_tier,
+  content_hash,
+  collected_at,
+}) {
+  if (!documentId || !raw_text) {
+    throw new Error("替换文档失败：文档 ID 和正文不能为空");
+  }
+
+  const 数据库 = await 获取数据库实例();
+  const 旧片段列表 = await 片段模型.getFragmentsByDocumentId(documentId);
+  await 执行事务(数据库, async () => {
+    for (const 片段 of 旧片段列表) {
+      await require("../db/sqlite").执行语句(
+        数据库,
+        "DELETE FROM knowledge_chunks_fts WHERE rowid = ?",
+        [片段.id],
+      );
+    }
+    await require("../db/sqlite").执行语句(
+      数据库,
+      "DELETE FROM knowledge_chunks WHERE document_id = ?",
+      [documentId],
+    );
+  });
+
+  await 文档模型.updateDocument(documentId, {
+    title,
+    category_id,
+    file_name,
+    file_type,
+    file_path,
+    raw_text,
+    process_status: "pending",
+    process_message: "文档内容已更新，正在处理",
+    chunk_count: 0,
+    source_url,
+    source_status,
+    verification_status,
+    corpus_tier,
+    content_hash,
+    collected_at,
+  });
+
+  try {
+    const 片段草稿列表 = 按语义切分文本(raw_text, { fileType: file_type });
+    const 已创建片段列表 = await 片段模型.batchCreateFragments(
+      片段草稿列表.map((片段, 索引) => ({
+        document_id: documentId,
+        category_id: Number(category_id),
+        chunk_index: 索引 + 1,
+        chunk_title: 片段.chunk_title,
+        chunk_text: 片段.chunk_text,
+        keyword_hint: 片段.keyword_hint,
+        source_path: 片段.source_path,
+        vector_status: "pending",
+      })),
+    );
+    await 重建全文索引(documentId, 已创建片段列表);
+    return 文档模型.updateDocument(documentId, {
+      process_status: "processed",
+      process_message: `文档更新完成，已生成 ${已创建片段列表.length} 个知识片段`,
+      chunk_count: 已创建片段列表.length,
+    });
+  } catch (error) {
+    await 文档模型.updateDocument(documentId, {
+      process_status: "failed",
+      process_message: error.message || "文档更新失败",
+      chunk_count: 0,
+    });
+    throw error;
+  }
+}
+
 module.exports = {
   默认上传目录,
   确保上传目录存在,
   生成存储文件名,
   构造上传文件路径,
   处理上传文档,
+  替换文档内容,
 };

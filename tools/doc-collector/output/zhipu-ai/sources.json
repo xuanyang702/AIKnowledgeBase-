@@ -1,0 +1,106 @@
+{
+  "platform": "智谱 AI",
+  "generated_at": "2026-08-07T14:38:19.801Z",
+  "pages": [
+    {
+      "platform": "zhipu-ai",
+      "title": "平台介绍",
+      "url": "https://docs.bigmodel.cn/cn/guide/start/introduction",
+      "fetched_at": "2026-08-07T14:38:18.694Z",
+      "content_hash": "ce55228958b25cb80cf6edca7bac884e08fa94369b4ec7a3b38fa8e2a984efc2",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "zhipu-ai",
+      "title": "快速开始",
+      "url": "https://docs.bigmodel.cn/cn/api/introduction",
+      "fetched_at": "2026-08-07T14:38:18.799Z",
+      "content_hash": "3c42b2fed3266139ba5884a70aa3cb12793c1a5bfd2d68c4970ef41ad5c6c295",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "quickstart"
+    },
+    {
+      "platform": "zhipu-ai",
+      "title": "如何优化模型返回速度",
+      "url": "https://docs.bigmodel.cn/cn/best-practice/latency-optimization",
+      "fetched_at": "2026-08-07T14:38:18.901Z",
+      "content_hash": "4765d54c9febecef1f085eebb3b2364e9aa181aea595ab3b828b77c53b3f366b",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "zhipu-ai",
+      "title": "套餐概览",
+      "url": "https://docs.bigmodel.cn/cn/coding-plan/overview",
+      "fetched_at": "2026-08-07T14:38:18.998Z",
+      "content_hash": "5e85fa4336704deace76e552637a927307bd1aaf1f9cfdabac4e2afa33692dea",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "zhipu-ai",
+      "title": "错误码",
+      "url": "https://docs.bigmodel.cn/cn/faq/api-code",
+      "fetched_at": "2026-08-07T14:38:19.131Z",
+      "content_hash": "98401369a70853742af19354278596b931cff8df743df92b51ebf430049ab650",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "errors"
+    },
+    {
+      "platform": "zhipu-ai",
+      "title": "上下文缓存",
+      "url": "https://docs.bigmodel.cn/cn/guide/capabilities/cache",
+      "fetched_at": "2026-08-07T14:38:19.293Z",
+      "content_hash": "0ed736e51f4f5e097dfd03008f509a3e33f0e5a00f636ac3fcb4ad2bec2bcfc8",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "zhipu-ai",
+      "title": "工具调用",
+      "url": "https://docs.bigmodel.cn/cn/guide/capabilities/function-calling",
+      "fetched_at": "2026-08-07T14:38:19.414Z",
+      "content_hash": "8bda72fbb05429c19aa4e92e157cb6f2eada991439d20d438cf76675f7d3af0a",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "zhipu-ai",
+      "title": "工具流式输出",
+      "url": "https://docs.bigmodel.cn/cn/guide/capabilities/stream-tool",
+      "fetched_at": "2026-08-07T14:38:19.512Z",
+      "content_hash": "6082e2b3cb751c05ce40b4bc28279389d3ef1f1f3972751535f728897ff91106",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "zhipu-ai",
+      "title": "流式消息",
+      "url": "https://docs.bigmodel.cn/cn/guide/capabilities/streaming",
+      "fetched_at": "2026-08-07T14:38:19.657Z",
+      "content_hash": "621f8cb43ac815fb6a51386c3be54427b0ec3448ee240defbbbede4af026aee3",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "zhipu-ai",
+      "title": "结构化输出",
+      "url": "https://docs.bigmodel.cn/cn/guide/capabilities/struct-output",
+      "fetched_at": "2026-08-07T14:38:19.794Z",
+      "content_hash": "16282fd42726f45dc90098a6638982b0efbf236473c4ff452f3c427447562989",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    }
+  ]
+}

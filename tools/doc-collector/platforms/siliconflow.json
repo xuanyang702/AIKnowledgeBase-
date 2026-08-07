@@ -1,0 +1,9 @@
+{
+  "id": "siliconflow",
+  "name": "硅基流动",
+  "entry_urls": ["https://docs.siliconflow.cn/"],
+  "allowed_hosts": ["docs.siliconflow.cn"],
+  "max_pages": 80,
+  "browser_fallback": true,
+  "rules": {}
+}

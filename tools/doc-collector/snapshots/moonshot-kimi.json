@@ -1,0 +1,65 @@
+{
+  "https://platform.kimi.com/docs/api/overview": {
+    "platform": "moonshot-kimi",
+    "title": "API 概述",
+    "url": "https://platform.kimi.com/docs/api/overview",
+    "fetched_at": "2026-08-07T14:37:30.403Z",
+    "content_hash": "d7e1ed93f58f9978a3e0f12acee83b6544810efb6b49a6c9d53bca6ee8b567fb",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://platform.kimi.com/": {
+    "platform": "moonshot-kimi",
+    "title": "模型即服务 创新快人一步",
+    "url": "https://platform.kimi.com/",
+    "fetched_at": "2026-08-07T14:37:30.612Z",
+    "content_hash": "7e81ac5d6bae6597c1339005c64437a63f5b8aeda0e919f71a19bf7de8fa94e1",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://platform.kimi.com/contact-sales": {
+    "platform": "moonshot-kimi",
+    "title": "联系销售",
+    "url": "https://platform.kimi.com/contact-sales",
+    "fetched_at": "2026-08-07T14:37:31.254Z",
+    "content_hash": "c1d13a919b5551e3868fc0243886932202afc567a8545447619a2a4dd2835d6a",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://platform.kimi.com/docs/api/balance": {
+    "platform": "moonshot-kimi",
+    "title": "查询余额",
+    "url": "https://platform.kimi.com/docs/api/balance",
+    "fetched_at": "2026-08-07T14:37:31.840Z",
+    "content_hash": "07304c08fc754d66d02b2aa29549a3f283bcbba10f649256bf5ec7073c79e1ca",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://platform.kimi.com/docs/overview": {
+    "platform": "moonshot-kimi",
+    "title": "快速开始",
+    "url": "https://platform.kimi.com/docs/overview",
+    "fetched_at": "2026-08-07T14:37:35.638Z",
+    "content_hash": "33ccfbcae29ee9c0dcaa321efa9226ca22050b447ab83747f2f8f3f03a2f44a6",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://platform.kimi.com/docs/api/batch-cancel": {
+    "platform": "moonshot-kimi",
+    "title": "取消批处理任务",
+    "url": "https://platform.kimi.com/docs/api/batch-cancel",
+    "fetched_at": "2026-08-07T14:37:38.705Z",
+    "content_hash": "69b4685418f08eabed86fae481514db51ce78db380407eb17f9fd84dadd0c19f",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://platform.kimi.com/docs/api/batch-create": {
+    "platform": "moonshot-kimi",
+    "title": "创建批处理任务",
+    "url": "https://platform.kimi.com/docs/api/batch-create",
+    "fetched_at": "2026-08-07T14:37:41.920Z",
+    "content_hash": "eb311f089f73c9c7fc6a7aac96f1a8ab4617345fa2748090fb001b7e8d30dc20",
+    "fetch_method": "http",
+    "status": "active"
+  }
+}

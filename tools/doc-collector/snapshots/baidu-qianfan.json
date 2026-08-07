@@ -1,0 +1,92 @@
+{
+  "https://cloud.baidu.com/doc/qianfan/index.html": {
+    "platform": "baidu-qianfan",
+    "title": "百度千帆·大模型服务及Agent开发平台",
+    "url": "https://cloud.baidu.com/doc/qianfan/index.html",
+    "fetched_at": "2026-08-07T14:37:12.620Z",
+    "content_hash": "89b015556e4d96c8f0fbc53efe76c704cadec3f54562b742b02523a1f3d6bf81",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.baidu.com/doc/UNIT-LLM/s/tlrydwwi6": {
+    "platform": "baidu-qianfan",
+    "title": "百度智能云",
+    "url": "https://cloud.baidu.com/doc/UNIT-LLM/s/tlrydwwi6",
+    "fetched_at": "2026-08-07T14:37:12.909Z",
+    "content_hash": "2e174d6b002c7163a1426e3501e90d1d12841643d7585d5310c7a7993b3aa685",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.baidu.com/beian/index.html": {
+    "platform": "baidu-qianfan",
+    "title": "百度智能云",
+    "url": "https://cloud.baidu.com/beian/index.html",
+    "fetched_at": "2026-08-07T14:37:12.960Z",
+    "content_hash": "bc9e6142dfd0885a3a727b90cf834054100c055bab400dd44e782e0d7181d18b",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.baidu.com/campaign/PromotionActivity/index.html": {
+    "platform": "baidu-qianfan",
+    "title": "百度智能云最新活动-百度智能云",
+    "url": "https://cloud.baidu.com/campaign/PromotionActivity/index.html",
+    "fetched_at": "2026-08-07T14:37:13.063Z",
+    "content_hash": "93de95838b6e5487d13b88798abadd0a2b833d245083840f9c42ed40ca6a5da8",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.baidu.com/cloudai.html": {
+    "platform": "baidu-qianfan",
+    "title": "云智一体，深入产业",
+    "url": "https://cloud.baidu.com/cloudai.html",
+    "fetched_at": "2026-08-07T14:37:13.123Z",
+    "content_hash": "a7d3cf244173fc1380e289a471f3c43f6bfa32a464469ebf266d74d4991169fe",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.baidu.com/doc/ABCROBOT/index.html": {
+    "platform": "baidu-qianfan",
+    "title": "机器人开放平台 ABC Robot",
+    "url": "https://cloud.baidu.com/doc/ABCROBOT/index.html",
+    "fetched_at": "2026-08-07T14:37:13.192Z",
+    "content_hash": "98e380af5be94a377f132070be6adddde9a548f689d475b9662ce7659cd27fad",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.baidu.com/doc/ACSP/index.html": {
+    "platform": "baidu-qianfan",
+    "title": "居民服务 Agent",
+    "url": "https://cloud.baidu.com/doc/ACSP/index.html",
+    "fetched_at": "2026-08-07T14:37:13.247Z",
+    "content_hash": "37c66417f87be45dd4d66baba297801b65e2a9579d086acf68516529df60f582",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.baidu.com/doc/AFD/index.html": {
+    "platform": "baidu-qianfan",
+    "title": "业务安全风控 AFD",
+    "url": "https://cloud.baidu.com/doc/AFD/index.html",
+    "fetched_at": "2026-08-07T14:37:13.309Z",
+    "content_hash": "aa8d88089a8ac8a6a7c99af69c05d0bd1dbe0428f4e08606df7a5fcaf28c3f8f",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.baidu.com/doc/AIDA/index.html": {
+    "platform": "baidu-qianfan",
+    "title": "智能对话营销服务",
+    "url": "https://cloud.baidu.com/doc/AIDA/index.html",
+    "fetched_at": "2026-08-07T14:37:13.375Z",
+    "content_hash": "d0835aad709441612a48e3fa04f02099f0d85a633ac81d02fb5c6946215decd5",
+    "fetch_method": "http",
+    "status": "active"
+  },
+  "https://cloud.baidu.com/doc/AIGC_SEC/s/rlvyo97v7": {
+    "platform": "baidu-qianfan",
+    "title": "百度智能云",
+    "url": "https://cloud.baidu.com/doc/AIGC_SEC/s/rlvyo97v7",
+    "fetched_at": "2026-08-07T14:37:13.457Z",
+    "content_hash": "d5d56c2c4b581c9118e804d80b81784a895cc807fff580aedf12cec89d24c26e",
+    "fetch_method": "http",
+    "status": "active"
+  }
+}

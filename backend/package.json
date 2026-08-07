@@ -9,6 +9,8 @@
     "test": "node --test",
     "db:init": "node src/db/init.js",
     "import:platform-guides": "node scripts/import-platform-guides.js",
+    "import:official-docs": "node scripts/import-official-docs.js",
+    "import:collected-docs": "node scripts/import-collected-docs.js",
     "benchmark:1000": "node scripts/benchmark-1000-fragments.js",
     "corpus:report": "node scripts/corpus-report.js"
   },

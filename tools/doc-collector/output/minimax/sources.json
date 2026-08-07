@@ -1,0 +1,66 @@
+{
+  "platform": "MiniMax",
+  "generated_at": "2026-08-07T14:37:28.727Z",
+  "pages": [
+    {
+      "platform": "minimax",
+      "title": "接口概览",
+      "url": "https://platform.minimaxi.com/docs/api-reference/api-overview",
+      "fetched_at": "2026-08-07T14:37:23.862Z",
+      "content_hash": "8482dfe541ba64e7ccddbf330688e5649b13f30164c20aa3d33445ff223fc979",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "api-reference"
+    },
+    {
+      "platform": "minimax",
+      "title": "概览",
+      "url": "https://platform.minimaxi.com/docs/guides/models-intro",
+      "fetched_at": "2026-08-07T14:37:25.014Z",
+      "content_hash": "1b8b711698dc208994aafbb8b7288052e624038eb468d9d32c2df6bad3924def",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "minimax",
+      "title": "api-overview.md",
+      "url": "https://platform.minimaxi.com/docs/api-reference/api-overview.md",
+      "fetched_at": "2026-08-07T14:37:25.633Z",
+      "content_hash": "aa2f99661d639d7f0aae1d94c94ab31ab824bf421dd635785215c791dcb3b6e7",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "api-reference"
+    },
+    {
+      "platform": "minimax",
+      "title": "错误码查询",
+      "url": "https://platform.minimaxi.com/docs/api-reference/errorcode",
+      "fetched_at": "2026-08-07T14:37:26.866Z",
+      "content_hash": "3e5a26a4d178202a4867a032bb0b0be05d642898b526240a9fdeabede427e10c",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "api-reference"
+    },
+    {
+      "platform": "minimax",
+      "title": "文件上传",
+      "url": "https://platform.minimaxi.com/docs/api-reference/file-management-upload",
+      "fetched_at": "2026-08-07T14:37:27.281Z",
+      "content_hash": "e43a8a9cfa652cb46b7470e70d4c2d8c09be07d8f2dbac9f735be454f64a0a23",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "api-reference"
+    },
+    {
+      "platform": "minimax",
+      "title": "AI SDK",
+      "url": "https://platform.minimaxi.com/docs/api-reference/text-ai-sdk",
+      "fetched_at": "2026-08-07T14:37:28.722Z",
+      "content_hash": "7714734beb3fb80434881bb39d998da3fd2bb6ee6dc1291ec516fc4221178aa0",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "api-reference"
+    }
+  ]
+}

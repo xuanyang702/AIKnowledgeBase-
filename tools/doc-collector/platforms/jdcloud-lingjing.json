@@ -1,0 +1,9 @@
+{
+  "id": "jdcloud-lingjing",
+  "name": "京东灵境",
+  "entry_urls": ["https://docs.jdcloud.com/cn/lingjing/commoninfo"],
+  "allowed_hosts": ["docs.jdcloud.com"],
+  "max_pages": 80,
+  "browser_fallback": true,
+  "rules": {}
+}

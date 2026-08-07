@@ -333,6 +333,36 @@ test("混合检索接口应按术语命中优先并写入检索日志", async ()
   }
 });
 
+test("混合检索遇到不存在的分类 ID 时仍应返回检索结果", async () => {
+  await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const adminToken = await 注册并登录(server, {
+      username: "search-invalid-category-admin",
+      displayName: "无效分类检索管理员",
+      roleKey: "admin",
+    });
+
+    const 检索结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/search/hybrid",
+      token: adminToken,
+      body: {
+        query_text: "京东灵境云怎么调用",
+        category_id: 999999,
+        audience_mode: "beginner",
+      },
+    });
+
+    assert.equal(检索结果.status, 200);
+    assert.equal(检索结果.body.code, 200);
+    assert.equal(检索结果.body.data.search_mode, "hybrid");
+  } finally {
+    server.close();
+  }
+});
+
 test("全文检索接口应返回全文模式结果并写入 fts 日志", async () => {
   const { categoryId } = await 初始化测试数据库();
   const server = await 创建测试服务();
@@ -531,6 +561,58 @@ test("混合检索接口应为 API 调用问题返回更细的步骤化引导区
     assert.match(检索结果.body.data.guide.result_query.join(" "), /genTaskId|查询|结果/);
     assert.ok(Array.isArray(检索结果.body.data.guide.references.call_steps));
     assert.match(检索结果.body.data.guide.references.call_steps[0].chunk_title, /API 调用信息|调用前准备|结果查询说明/);
+  } finally {
+    server.close();
+  }
+});
+
+test("混合检索接口应支持技术人员模式并保留原始片段", async () => {
+  const { categoryId } = await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const adminToken = await 注册并登录(server, {
+      username: "search-audience-admin",
+      displayName: "受众模式管理员",
+      roleKey: "admin",
+    });
+    const 当前用户结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: "/api/users/me",
+      token: adminToken,
+    });
+    const 文档ID = await 创建测试文档({
+      title: "官方API技术参考",
+      fileName: "official-api.md",
+      categoryId,
+      userId: 当前用户结果.body.data.id,
+    });
+    await 创建测试片段({
+      documentId: 文档ID,
+      categoryId,
+      chunkIndex: 0,
+      chunkTitle: "请求参数",
+      chunkText: "Authorization 请求头必须使用 Bearer Token。",
+      keywordHint: "Authorization,Bearer",
+    });
+
+    const 检索结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/search/hybrid",
+      token: adminToken,
+      body: {
+        query_text: "Authorization怎么配置",
+        audience_mode: "technical",
+        category_id: categoryId,
+        page: 1,
+        page_size: 10,
+      },
+    });
+
+    assert.equal(检索结果.status, 200);
+    assert.equal(检索结果.body.data.audience_mode, "technical");
+    assert.equal(检索结果.body.data.guide, undefined);
+    assert.match(检索结果.body.data.list[0].chunk_text, /Bearer Token/);
   } finally {
     server.close();
   }

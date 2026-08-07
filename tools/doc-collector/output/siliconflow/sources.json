@@ -1,0 +1,106 @@
+{
+  "platform": "硅基流动",
+  "generated_at": "2026-08-07T14:37:52.125Z",
+  "pages": [
+    {
+      "platform": "siliconflow",
+      "title": "产品简介",
+      "url": "https://docs.siliconflow.cn/cn/userguide/introduction",
+      "fetched_at": "2026-08-07T14:37:44.492Z",
+      "content_hash": "3c41154442f42ba72946c54ae67d96aeb53bcce51bb7074344fe59377c32af1a",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "siliconflow",
+      "title": "创建对话请求（OpenAI）",
+      "url": "https://docs.siliconflow.cn/cn/api-reference/chat-completions/chat-completions",
+      "fetched_at": "2026-08-07T14:37:45.273Z",
+      "content_hash": "6a2d0ed7b5bc68ec899d7c9e93dfae4ec436e6994e18a1dab23ef7483fc887dc",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "api-reference"
+    },
+    {
+      "platform": "siliconflow",
+      "title": "实名认证",
+      "url": "https://docs.siliconflow.cn/cn/faqs/authentication",
+      "fetched_at": "2026-08-07T14:37:45.721Z",
+      "content_hash": "61e8482c35ad4dea191a5d9df19751ee3ee629cf9aad724ad31caab48b75b2f5",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "authentication"
+    },
+    {
+      "platform": "siliconflow",
+      "title": "错误处理",
+      "url": "https://docs.siliconflow.cn/cn/faqs/error-code",
+      "fetched_at": "2026-08-07T14:37:46.971Z",
+      "content_hash": "4d48e7ea7e7c03a28c9cb0981fca60009c1f8e0ad864f41f1e0a033831bd2201",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "errors"
+    },
+    {
+      "platform": "siliconflow",
+      "title": "开具发票",
+      "url": "https://docs.siliconflow.cn/cn/faqs/invoice",
+      "fetched_at": "2026-08-07T14:37:48.308Z",
+      "content_hash": "50446fe6871a78e14e1ce07c452d0ccd9baa7ea073cee946f19f0490fe00bdba",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "siliconflow",
+      "title": "上架指南",
+      "url": "https://docs.siliconflow.cn/cn/faqs/listing_guide",
+      "fetched_at": "2026-08-07T14:37:49.103Z",
+      "content_hash": "80d9e996bf91e41e9b2d062b40b1ccd769ae4b95510c10a59c3c4f3fc13b430d",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "siliconflow",
+      "title": "模型问题",
+      "url": "https://docs.siliconflow.cn/cn/faqs/misc",
+      "fetched_at": "2026-08-07T14:37:50.180Z",
+      "content_hash": "1fb981be001e2d9c0b3e133f228ecc46a1465abcb7d236b1c07fa3df3b6a5270",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "siliconflow",
+      "title": "财务问题",
+      "url": "https://docs.siliconflow.cn/cn/faqs/misc_finance",
+      "fetched_at": "2026-08-07T14:37:50.681Z",
+      "content_hash": "86c92a484c166584e61004c7af8679e515aec108331a5d6a333b269f30251d37",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "siliconflow",
+      "title": "使用问题",
+      "url": "https://docs.siliconflow.cn/cn/faqs/misc_use",
+      "fetched_at": "2026-08-07T14:37:51.253Z",
+      "content_hash": "ddc6eda174478561e067467c141c4247c9a50a0fff519ef4b91a4f89d9df6a94",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    },
+    {
+      "platform": "siliconflow",
+      "title": "流式输出",
+      "url": "https://docs.siliconflow.cn/cn/faqs/stream-mode",
+      "fetched_at": "2026-08-07T14:37:52.121Z",
+      "content_hash": "e25c163e583b8ebd825cca74867de487d70638b36e648c33c78afe8341046f4d",
+      "fetch_method": "http",
+      "status": "active",
+      "theme": "uncategorized"
+    }
+  ]
+}

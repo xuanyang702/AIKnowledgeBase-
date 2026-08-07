@@ -1,0 +1,9 @@
+{
+  "id": "baidu-qianfan",
+  "name": "百度千帆",
+  "entry_urls": ["https://cloud.baidu.com/doc/WENXINWORKSHOP/s/6ltz7m4y5"],
+  "allowed_hosts": ["cloud.baidu.com"],
+  "max_pages": 100,
+  "browser_fallback": true,
+  "rules": {}
+}

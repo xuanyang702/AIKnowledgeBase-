@@ -1,0 +1,9 @@
+{
+  "id": "minimax",
+  "name": "MiniMax",
+  "entry_urls": ["https://platform.minimaxi.com/docs/api-reference/api-overview"],
+  "allowed_hosts": ["platform.minimaxi.com"],
+  "max_pages": 100,
+  "browser_fallback": true,
+  "rules": {}
+}

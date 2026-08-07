@@ -21,6 +21,7 @@ async function hybridSearch(req, res) {
     const {
       query_text: queryText,
       category_id: categoryId,
+      audience_mode: audienceMode,
       page,
       page_size: pageSize,
     } = req.body || {};
@@ -33,6 +34,7 @@ async function hybridSearch(req, res) {
     const 检索结果 = await 检索服务.hybridSearch({
       query_text: String(queryText).trim(),
       category_id: categoryId !== undefined ? Number(categoryId) : undefined,
+      audience_mode: audienceMode,
       page: page !== undefined ? Number(page) : 1,
       page_size: pageSize !== undefined ? Number(pageSize) : 10,
       user_id: req.user.id,
@@ -49,6 +51,7 @@ async function ftsSearch(req, res) {
     const {
       query_text: queryText,
       category_id: categoryId,
+      audience_mode: audienceMode,
       page,
       page_size: pageSize,
     } = req.body || {};
@@ -61,6 +64,7 @@ async function ftsSearch(req, res) {
     const 检索结果 = await 检索服务.ftsSearch({
       query_text: String(queryText).trim(),
       category_id: categoryId !== undefined ? Number(categoryId) : undefined,
+      audience_mode: audienceMode,
       page: page !== undefined ? Number(page) : 1,
       page_size: pageSize !== undefined ? Number(pageSize) : 10,
       user_id: req.user.id,
