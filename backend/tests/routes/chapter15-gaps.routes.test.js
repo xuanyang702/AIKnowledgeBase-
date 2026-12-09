@@ -21,6 +21,9 @@ const {
 } = require("../../src/db/sqlite");
 const { 初始化数据库结构 } = require("../../src/db/init-schema");
 const userRoutes = require("../../src/routes/user.routes");
+const documentRoutes = require("../../src/routes/document.routes");
+const fragmentRoutes = require("../../src/routes/fragment.routes");
+const searchRoutes = require("../../src/routes/search.routes");
 const learnRoutes = require("../../src/routes/learn.routes");
 const adminContentRoutes = require("../../src/routes/admin-content.routes");
 
@@ -61,6 +64,9 @@ function 创建测试服务() {
   const app = express();
   app.use(express.json());
   app.use("/api/users", userRoutes);
+  app.use("/api/documents", documentRoutes);
+  app.use("/api/fragments", fragmentRoutes);
+  app.use("/api/search", searchRoutes);
   app.use("/api/learn", learnRoutes);
   app.use("/api/admin", adminContentRoutes);
 
@@ -330,6 +336,177 @@ test("普通用户不能调用管理端步骤接口", async () => {
       body: { step_key: "hidden", sort_order: 1, title: "不该建成", summary: "学员" },
     });
     assert.equal(越权.status, 403);
+  } finally {
+    await 关闭服务(server);
+  }
+});
+
+test("未登录调用学习端接口应返回 401", async () => {
+  await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const 路径列表 = [
+      ["GET", "/api/learn/tutorials"],
+      ["GET", "/api/learn/tutorials/deepseek-macos-first-call"],
+      ["PUT", "/api/learn/tutorials/deepseek-macos-first-call/position"],
+      ["PUT", "/api/learn/tutorials/deepseek-macos-first-call/steps/prepare/progress"],
+      ["POST", "/api/learn/search"],
+      ["GET", "/api/learn/assets/1"],
+      ["GET", "/api/learn/mock/deepseek-first-response"],
+    ];
+
+    for (const [方法, 路径] of 路径列表) {
+      const 响应 = await 发送请求(server, {
+        method: 方法,
+        pathName: 路径,
+        body: 方法 === "GET" ? undefined : { keyword: "curl", step_key: "prepare", status: "completed" },
+      });
+
+      assert.equal(响应.status, 401, `${方法} ${路径}`);
+      assert.equal(响应.body.code, 401, `${方法} ${路径}`);
+    }
+  } finally {
+    await 关闭服务(server);
+  }
+});
+
+test("普通用户和维护员调用原始资料写接口和检索接口应返回 403", async () => {
+  await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const 学员 = await 注册并登录(server, { username: "raw-learner", roleKey: "consumer" });
+    const 维护员 = await 注册并登录(server, { username: "raw-maintainer", roleKey: "maintainer" });
+    const 请求列表 = [
+      ["POST", "/api/documents"],
+      ["DELETE", "/api/documents/1"],
+      ["POST", "/api/fragments"],
+      ["POST", "/api/search"],
+      ["POST", "/api/search/fts"],
+      ["POST", "/api/search/vector"],
+      ["POST", "/api/search/hybrid"],
+    ];
+
+    for (const 账号 of [学员, 维护员]) {
+      for (const [方法, 路径] of 请求列表) {
+        const 响应 = await 发送请求(server, {
+          method: 方法,
+          pathName: 路径,
+          token: 账号.token,
+          body: { title: "不行", query_text: "机密", fragments: [] },
+        });
+
+        assert.equal(响应.status, 403, `${账号.userId} ${方法} ${路径}`);
+        assert.equal(响应.body.code, 403, `${方法} ${路径}`);
+      }
+    }
+  } finally {
+    await 关闭服务(server);
+  }
+});
+
+test("普通用户的学习端响应不含服务器文件路径和原始资料编号", async () => {
+  await 初始化测试数据库();
+  const server = await 创建测试服务();
+
+  try {
+    const 管理员 = await 注册并登录(server, { username: "field-admin", roleKey: "admin" });
+    const 学员 = await 注册并登录(server, { username: "field-learner", roleKey: "consumer" });
+    const 数据库 = await 获取数据库实例();
+    const 当前时间 = new Date().toISOString();
+    const 原文 = "仅原始资料里的句子丙丙丙";
+    const 分类 = await 执行语句(
+      数据库,
+      `INSERT INTO categories (
+        parent_id, category_name, category_code, sort_order, status, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [null, "字段隔离分类", "field-category", 1, "active", 当前时间, 当前时间],
+    );
+    const 文档 = await 执行语句(
+      数据库,
+      `INSERT INTO documents (
+        title, file_name, file_type, file_path, category_id, upload_user_id, raw_text,
+        process_status, chunk_count, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        "字段隔离原始资料",
+        "secret.md",
+        "md",
+        "/uploads/secret-field.md",
+        分类.lastID,
+        管理员.userId,
+        原文,
+        "processed",
+        0,
+        当前时间,
+        当前时间,
+      ],
+    );
+    const 教程 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/admin/tutorials",
+      token: 管理员.token,
+      body: {
+        tutorial_key: "field-tutorial",
+        title: "字段隔离教程",
+        summary: "学员不该看到原始资料编号",
+        target_os: "macos",
+      },
+    });
+    const 步骤 = await 发送请求(server, {
+      method: "POST",
+      pathName: `/api/admin/tutorials/${教程.body.data.id}/steps`,
+      token: 管理员.token,
+      body: {
+        step_key: "field-step",
+        sort_order: 1,
+        title: "字段隔离步骤甲",
+        summary: "只给学员看的简述",
+        source_document_id: 文档.lastID,
+      },
+    });
+    await 发送请求(server, {
+      method: "POST",
+      pathName: `/api/admin/steps/${步骤.body.data.id}/publish`,
+      token: 管理员.token,
+    });
+    await 发送请求(server, {
+      method: "POST",
+      pathName: `/api/admin/tutorials/${教程.body.data.id}/publish`,
+      token: 管理员.token,
+    });
+
+    const 列表 = await 发送请求(server, {
+      method: "GET",
+      pathName: "/api/learn/tutorials",
+      token: 学员.token,
+    });
+    const 详情 = await 发送请求(server, {
+      method: "GET",
+      pathName: "/api/learn/tutorials/field-tutorial",
+      token: 学员.token,
+    });
+    const 搜索 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/learn/search",
+      token: 学员.token,
+      body: { keyword: "字段隔离步骤甲" },
+    });
+
+    assert.equal(详情.status, 200);
+    assert.equal(详情.body.data.steps[0].title, "字段隔离步骤甲");
+    assert.equal(搜索.body.data.list.length > 0, true);
+
+    for (const 响应 of [列表, 详情, 搜索]) {
+      const 文本 = JSON.stringify(响应.body);
+      assert.equal(文本.includes("file_path"), false);
+      assert.equal(文本.includes("source_document_id"), false);
+      assert.equal(文本.includes("raw_text"), false);
+      assert.equal(文本.includes("stored_name"), false);
+      assert.equal(文本.includes(原文), false);
+      assert.equal(文本.includes("/uploads/secret-field.md"), false);
+    }
   } finally {
     await 关闭服务(server);
   }

@@ -81,11 +81,20 @@ test("直接请求上传目录和数据库文件时不应返回文件内容", as
 
     for (const 路径 of 路径列表) {
       const 响应 = await 读取响应(server, 路径);
+      const 响应体 = JSON.parse(响应.文本);
 
       assert.equal(响应.status, 404, 路径);
+      assert.equal(响应体.code, 404, 路径);
       assert.equal(响应.文本.includes(标记), false, 路径);
       assert.match(响应.文本, /请求的接口不存在/);
     }
+
+    // 普通未匹配路由同样应让 JSON code 等于 HTTP 404，而不是固定 500。
+    const 不存在的接口 = await 读取响应(server, "/api/does-not-exist");
+    const 不存在的响应体 = JSON.parse(不存在的接口.文本);
+    assert.equal(不存在的接口.status, 404);
+    assert.equal(不存在的响应体.code, 404);
+    assert.equal(不存在的响应体.message, "请求的接口不存在");
 
     const 健康检查 = await 读取响应(server, "/health");
     assert.equal(健康检查.status, 200);
