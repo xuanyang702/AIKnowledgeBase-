@@ -942,7 +942,7 @@ async function 保存教程图片({ 文件, 教程编号, 步骤编号, 问题�
     targetType: "asset",
     targetId: 写入结果.lastID,
     action: "upload",
-    note: "上传教程图片",
+    note: 问题 && !步骤 ? "上传常见问题图片" : "上传教程图片",
   });
 
   return 按图片编号查询(写入结果.lastID);
@@ -959,10 +959,13 @@ async function 按图片编号查询(图片编号) {
       tutorial_steps.tutorial_id AS step_tutorial_id,
       faqs.status AS faq_status,
       faqs.tutorial_id AS faq_tutorial_id,
+      faqs.step_id AS faq_step_id,
+      faq_steps.status AS faq_step_status,
       tutorials.status AS tutorial_status
     FROM tutorial_assets
     LEFT JOIN tutorial_steps ON tutorial_steps.id = tutorial_assets.step_id
     LEFT JOIN faqs ON faqs.id = tutorial_assets.faq_id
+    LEFT JOIN tutorial_steps AS faq_steps ON faq_steps.id = faqs.step_id
     LEFT JOIN tutorials ON tutorials.id = COALESCE(tutorial_assets.tutorial_id, tutorial_steps.tutorial_id, faqs.tutorial_id)
     WHERE tutorial_assets.id = ?`,
     [图片编号],
@@ -970,7 +973,30 @@ async function 按图片编号查询(图片编号) {
 }
 
 function 图片是否对学员可见(图片) {
-  if (!图片 || 图片.tutorial_status !== "published") {
+  if (!图片) {
+    return false;
+  }
+
+  // 只挂在常见问题上的图片：问题本身必须已发布；若挂了教程或步骤，那些也必须已发布。
+  if (图片.faq_id && !图片.step_id) {
+    if (图片.faq_status !== "published") {
+      return false;
+    }
+
+    const 所属教程编号 = 图片.tutorial_id || 图片.faq_tutorial_id;
+
+    if (所属教程编号 && 图片.tutorial_status !== "published") {
+      return false;
+    }
+
+    if (图片.faq_step_id && 图片.faq_step_status !== "published") {
+      return false;
+    }
+
+    return true;
+  }
+
+  if (图片.tutorial_status !== "published") {
     return false;
   }
 
@@ -1021,7 +1047,7 @@ async function 删除教程图片(图片编号, 操作人) {
     targetType: "asset",
     targetId: 图片编号,
     action: "delete",
-    note: "删除教程图片",
+    note: 图片.faq_id && !图片.step_id ? "删除常见问题图片" : "删除教程图片",
   });
 
   return true;
@@ -1058,8 +1084,13 @@ async function 查询管理教程详情(教程编号) {
   );
   const 图片列表 = await 查询多条(
     数据库,
-    "SELECT id, tutorial_id, step_id, faq_id, alt_text, mime_type, file_size, created_at FROM tutorial_assets WHERE tutorial_id = ? OR step_id IN (SELECT id FROM tutorial_steps WHERE tutorial_id = ?) ORDER BY id ASC",
-    [教程编号, 教程编号],
+    `SELECT id, tutorial_id, step_id, faq_id, alt_text, mime_type, file_size, created_at
+     FROM tutorial_assets
+     WHERE tutorial_id = ?
+        OR step_id IN (SELECT id FROM tutorial_steps WHERE tutorial_id = ?)
+        OR faq_id IN (SELECT id FROM faqs WHERE tutorial_id = ?)
+     ORDER BY id ASC`,
+    [教程编号, 教程编号, 教程编号],
   );
   const 日志 = await 查询教程操作记录(教程编号);
 
@@ -1236,6 +1267,21 @@ async function 查询已发布步骤图片(数据库, 步骤编号列表) {
   );
 }
 
+async function 查询已发布问题图片(数据库, 问题编号列表) {
+  if (问题编号列表.length === 0) {
+    return [];
+  }
+
+  return 查询多条(
+    数据库,
+    `SELECT id, faq_id, alt_text
+     FROM tutorial_assets
+     WHERE faq_id IN (${问题编号列表.map(() => "?").join(", ")})
+     ORDER BY id ASC`,
+    问题编号列表,
+  );
+}
+
 async function 查询已发布教程详情(教程键, 用户编号) {
   const 数据库 = await 获取数据库实例();
   const 教程 = await 查询单条(
@@ -1260,7 +1306,7 @@ async function 查询已发布教程详情(教程键, 用户编号) {
   const 图片列表 = await 查询已发布步骤图片(数据库, 已发布步骤.map((步骤) => 步骤.id));
   const 问题列表 = await 查询多条(
     数据库,
-    `SELECT faqs.faq_key, faqs.title, faqs.summary, faqs.detail_md, faqs.code_text,
+    `SELECT faqs.id, faqs.faq_key, faqs.title, faqs.summary, faqs.detail_md, faqs.code_text,
             faqs.code_is_placeholder, faqs.verified_at, tutorial_steps.step_key
      FROM faqs
      LEFT JOIN tutorial_steps ON tutorial_steps.id = faqs.step_id
@@ -1269,6 +1315,7 @@ async function 查询已发布教程详情(教程键, 用户编号) {
      ORDER BY faqs.sort_order ASC, faqs.id ASC`,
     [教程.id],
   );
+  const 问题图片列表 = await 查询已发布问题图片(数据库, 问题列表.map((问题) => 问题.id));
 
   return {
     tutorial_key: 教程.tutorial_key,
@@ -1300,6 +1347,9 @@ async function 查询已发布教程详情(教程键, 用户编号) {
       code_is_placeholder: 问题.code_is_placeholder === 1,
       verified_at: 问题.verified_at,
       step_key: 问题.step_key || null,
+      assets: 问题图片列表
+        .filter((图片) => 图片.faq_id === 问题.id)
+        .map((图片) => ({ id: 图片.id, alt_text: 图片.alt_text || "" })),
     })),
     progress: {
       completed_count: 进度.completed_count,
