@@ -4,6 +4,7 @@ const {
   查询多条,
   执行事务,
 } = require("./sqlite");
+const { 初始化学习内容表 } = require("./init-learning");
 
 const 默认分类列表 = [
   { 名称: "模型说明", 编码: "model-info", 排序: 1 },
@@ -152,6 +153,8 @@ async function 初始化数据库结构(数据库) {
       )`,
     );
   });
+
+  await 初始化学习内容表(数据库);
 }
 
 async function 初始化默认分类(数据库) {

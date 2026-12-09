@@ -1,4 +1,5 @@
 import { useUserStore } from "../stores/user.store";
+import { 登录后的路径 } from "../utils/home-path";
 
 function 是否具备角色权限(用户角色列表 = [], 允许角色列表 = []) {
   if (!Array.isArray(允许角色列表) || 允许角色列表.length === 0) {
@@ -27,18 +28,14 @@ function 注册权限守卫(router) {
       需要登录
       && !是否具备角色权限(用户状态仓库.角色列表, 允许角色列表)
     ) {
-      return {
-        name: "首页",
-      };
+      return 登录后的路径(用户状态仓库.角色列表);
     }
 
     if (
       用户状态仓库.已登录
       && ["登录页", "注册页"].includes(to.name)
     ) {
-      return {
-        name: "首页",
-      };
+      return 登录后的路径(用户状态仓库.角色列表);
     }
 
     return true;

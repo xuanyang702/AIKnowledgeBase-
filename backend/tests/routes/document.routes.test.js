@@ -162,21 +162,41 @@ async function 注册并登录(server, { username, displayName, roleKey }) {
   return 登录结果.body.data.token;
 }
 
-test("admin 和 maintainer 应可创建文档记录", async () => {
+test("仅 admin 可创建文档记录，maintainer 应被拒绝", async () => {
   const { categoryId } = await 初始化测试数据库();
   const server = await 创建测试服务();
 
   try {
+    const adminToken = await 注册并登录(server, {
+      username: "document-admin-create",
+      displayName: "文档管理员",
+      roleKey: "admin",
+    });
     const maintainerToken = await 注册并登录(server, {
       username: "document-maintainer",
       displayName: "文档维护人员",
       roleKey: "maintainer",
     });
+    const 拒绝结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/documents",
+      token: maintainerToken,
+      body: {
+        title: "维护员文档",
+        file_name: "deny.md",
+        file_type: "md",
+        file_path: "/uploads/deny.md",
+        category_id: categoryId,
+        raw_text: "不应写入",
+      },
+    });
+
+    assert.equal(拒绝结果.status, 403);
 
     const 创建结果 = await 发送请求(server, {
       method: "POST",
       pathName: "/api/documents",
-      token: maintainerToken,
+      token: adminToken,
       body: {
         title: "接口文档",
         file_name: "api.md",
@@ -195,7 +215,7 @@ test("admin 和 maintainer 应可创建文档记录", async () => {
   }
 });
 
-test("所有登录用户应可根据 ID 查询文档和分页查询文档", async () => {
+test("仅 admin 可查询文档，普通用户应被拒绝", async () => {
   const { categoryId } = await 初始化测试数据库();
   const server = await 创建测试服务();
 
@@ -226,17 +246,29 @@ test("所有登录用户应可根据 ID 查询文档和分页查询文档", asyn
       },
     });
 
-    const 详情结果 = await 发送请求(server, {
+    const 拒绝详情 = await 发送请求(server, {
       method: "GET",
       pathName: `/api/documents/${创建结果.body.data.id}`,
       token: consumerToken,
     });
-    const 列表结果 = await 发送请求(server, {
+    const 拒绝列表 = await 发送请求(server, {
       method: "GET",
       pathName: `/api/documents?page=1&page_size=10&category_id=${categoryId}&process_status=processed`,
       token: consumerToken,
     });
+    const 详情结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: `/api/documents/${创建结果.body.data.id}`,
+      token: adminToken,
+    });
+    const 列表结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: `/api/documents?page=1&page_size=10&category_id=${categoryId}&process_status=processed`,
+      token: adminToken,
+    });
 
+    assert.equal(拒绝详情.status, 403);
+    assert.equal(拒绝列表.status, 403);
     assert.equal(详情结果.status, 200);
     assert.equal(详情结果.body.data.title, "查询文档");
     assert.equal(列表结果.status, 200);
@@ -246,7 +278,7 @@ test("所有登录用户应可根据 ID 查询文档和分页查询文档", asyn
   }
 });
 
-test("maintainer 应可更新文档，consumer 无权限更新", async () => {
+test("仅 admin 可更新文档，maintainer 与 consumer 无权限", async () => {
   const { categoryId } = await 初始化测试数据库();
   const server = await 创建测试服务();
 
@@ -281,10 +313,19 @@ test("maintainer 应可更新文档，consumer 无权限更新", async () => {
       },
     });
 
-    const 更新结果 = await 发送请求(server, {
+    const 维护员更新 = await 发送请求(server, {
       method: "PUT",
       pathName: `/api/documents/${创建结果.body.data.id}`,
       token: maintainerToken,
+      body: {
+        title: "维护员尝试更新",
+        process_status: "processed",
+      },
+    });
+    const 更新结果 = await 发送请求(server, {
+      method: "PUT",
+      pathName: `/api/documents/${创建结果.body.data.id}`,
+      token: adminToken,
       body: {
         title: "已更新文档",
         process_status: "processed",
@@ -299,6 +340,7 @@ test("maintainer 应可更新文档，consumer 无权限更新", async () => {
       },
     });
 
+    assert.equal(维护员更新.status, 403);
     assert.equal(更新结果.status, 200);
     assert.equal(更新结果.body.data.title, "已更新文档");
     assert.equal(无权限结果.status, 403);
@@ -361,15 +403,15 @@ test("仅 admin 可删除文档", async () => {
   }
 });
 
-test("maintainer 上传 Markdown 文档后应自动生成文档与知识片段", async () => {
+test("admin 上传 Markdown 文档后应自动生成文档与知识片段", async () => {
   const { categoryId } = await 初始化测试数据库();
   const server = await 创建测试服务();
 
   try {
-    const maintainerToken = await 注册并登录(server, {
-      username: "document-maintainer-upload",
-      displayName: "文档维护上传",
-      roleKey: "maintainer",
+    const adminToken = await 注册并登录(server, {
+      username: "document-admin-upload",
+      displayName: "文档管理员上传",
+      roleKey: "admin",
     });
 
     const formData = new FormData();
@@ -388,7 +430,7 @@ test("maintainer 上传 Markdown 文档后应自动生成文档与知识片段",
 
     const 上传结果 = await 发送表单请求(server, {
       pathName: "/api/documents",
-      token: maintainerToken,
+      token: adminToken,
       formData,
     });
 
@@ -416,15 +458,15 @@ test("maintainer 上传 Markdown 文档后应自动生成文档与知识片段",
   }
 });
 
-test("maintainer 上传 docx 文档后应自动生成文档与知识片段", async () => {
+test("admin 上传 docx 文档后应自动生成文档与知识片段", async () => {
   const { categoryId } = await 初始化测试数据库();
   const server = await 创建测试服务();
 
   try {
-    const maintainerToken = await 注册并登录(server, {
-      username: "document-docx-maintainer",
-      displayName: "Word 文档维护人员",
-      roleKey: "maintainer",
+    const adminToken = await 注册并登录(server, {
+      username: "document-docx-admin",
+      displayName: "Word 文档管理员",
+      roleKey: "admin",
     });
 
     const 原始解析器 = require("mammoth").extractRawText;
@@ -446,7 +488,7 @@ test("maintainer 上传 docx 文档后应自动生成文档与知识片段", asy
     try {
       const 上传结果 = await 发送表单请求(server, {
         pathName: "/api/documents",
-        token: maintainerToken,
+        token: adminToken,
         formData: 表单数据,
       });
 

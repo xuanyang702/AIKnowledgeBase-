@@ -10,6 +10,8 @@ const documentRoutes = require("./routes/document.routes");
 const fragmentRoutes = require("./routes/fragment.routes");
 const searchRoutes = require("./routes/search.routes");
 const searchLogRoutes = require("./routes/search-log.routes");
+const learnRoutes = require("./routes/learn.routes");
+const adminContentRoutes = require("./routes/admin-content.routes");
 const { 预热文本向量模型 } = require("./utils/embedding-generator");
 
 dotenv.config();
@@ -55,6 +57,12 @@ app.use("/api/search", searchRoutes);
 
 // 挂载检索日志业务接口
 app.use("/api/search-logs", searchLogRoutes);
+
+// 学习端只读取已发布教程和常见问题
+app.use("/api/learn", learnRoutes);
+
+// 教程、步骤、常见问题和图片只允许管理员维护
+app.use("/api/admin", adminContentRoutes);
 
 // 处理未匹配路由，统一返回中文提示
 app.use((req, res, next) => {

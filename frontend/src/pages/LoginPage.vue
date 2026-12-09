@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { 登录请求 } from "../services/auth.service";
 import { useUserStore } from "../stores/user.store";
+import { 登录后的路径 } from "../utils/home-path";
 
 const router = useRouter();
 const route = useRoute();
@@ -65,9 +66,9 @@ async function 执行登录() {
 
     const 回跳地址 = typeof route.query.redirect === "string"
       ? route.query.redirect
-      : "/";
+      : "";
 
-    await router.push(回跳地址);
+    await router.push(登录后的路径(roles, 回跳地址));
   } catch (error) {
     const 错误消息 = error?.response?.data?.message
       || error?.message
@@ -91,7 +92,7 @@ async function 执行登录() {
             登录系统
           </h1>
           <p class="mt-3 text-sm leading-7 text-[#6f88aa]">
-            输入账号与密码，进入 AI 知识库后台工作区。
+            登录后进入 DeepSeek macOS 入门教程。管理员会进入教程管理。
           </p>
         </div>
 
@@ -129,7 +130,7 @@ async function 执行登录() {
               :disabled="提交中"
               @click="执行登录"
             >
-              进入后台
+              登录
             </el-button>
           </el-form-item>
         </el-form>

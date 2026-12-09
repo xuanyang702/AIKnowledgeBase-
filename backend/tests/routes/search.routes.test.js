@@ -1338,7 +1338,7 @@ test("consumer 应可查询自己的检索日志，maintainer 无权限删除，
       keywordHint: "日志",
     });
 
-    await 发送请求(server, {
+    const 拒绝检索 = await 发送请求(server, {
       method: "POST",
       pathName: "/api/search",
       token: consumerToken,
@@ -1347,6 +1347,22 @@ test("consumer 应可查询自己的检索日志，maintainer 无权限删除，
         category_id: categoryId,
       },
     });
+    assert.equal(拒绝检索.status, 403);
+
+    const 记录结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/search-logs",
+      token: consumerToken,
+      body: {
+        query_text: "日志接口测试",
+        search_mode: "fts",
+        category_id: categoryId,
+        result_count: 1,
+        latency_ms: 12,
+        top_chunk_id: 片段ID,
+      },
+    });
+    assert.equal(记录结果.status, 201);
 
     const 列表结果 = await 发送请求(server, {
       method: "GET",

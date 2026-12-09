@@ -9,6 +9,11 @@ import FragmentPage from "../pages/FragmentPage.vue";
 import SearchLogPage from "../pages/SearchLogPage.vue";
 import AdminSearchLogPage from "../pages/AdminSearchLogPage.vue";
 import UserManagePage from "../pages/UserManagePage.vue";
+import LearnHomePage from "../pages/LearnHomePage.vue";
+import LearnTutorialPage from "../pages/LearnTutorialPage.vue";
+import LearnSearchPage from "../pages/LearnSearchPage.vue";
+import AdminTutorialListPage from "../pages/AdminTutorialListPage.vue";
+import AdminTutorialEditPage from "../pages/AdminTutorialEditPage.vue";
 import { 注册权限守卫 } from "../guards/permission.guard";
 
 const routes = [
@@ -35,7 +40,57 @@ const routes = [
     meta: {
       title: "首页",
       requiresAuth: true,
+      roles: ["admin"],
+    },
+  },
+  {
+    path: "/learn",
+    name: "学习首页",
+    component: LearnHomePage,
+    meta: {
+      title: "学习首页",
+      requiresAuth: true,
       roles: ["admin", "maintainer", "consumer"],
+    },
+  },
+  {
+    path: "/learn/search",
+    name: "学习搜索页",
+    component: LearnSearchPage,
+    meta: {
+      title: "学习搜索",
+      requiresAuth: true,
+      roles: ["admin", "maintainer", "consumer"],
+    },
+  },
+  {
+    path: "/learn/tutorials/:tutorialKey",
+    name: "教程阅读页",
+    component: LearnTutorialPage,
+    meta: {
+      title: "教程阅读",
+      requiresAuth: true,
+      roles: ["admin", "maintainer", "consumer"],
+    },
+  },
+  {
+    path: "/admin/tutorials",
+    name: "教程管理页",
+    component: AdminTutorialListPage,
+    meta: {
+      title: "教程管理",
+      requiresAuth: true,
+      roles: ["admin"],
+    },
+  },
+  {
+    path: "/admin/tutorials/:id/edit",
+    name: "教程编辑页",
+    component: AdminTutorialEditPage,
+    meta: {
+      title: "教程编辑",
+      requiresAuth: true,
+      roles: ["admin"],
     },
   },
   {
@@ -45,7 +100,7 @@ const routes = [
     meta: {
       title: "智能检索",
       requiresAuth: true,
-      roles: ["admin", "maintainer", "consumer"],
+      roles: ["admin"],
     },
   },
   {
@@ -55,7 +110,7 @@ const routes = [
     meta: {
       title: "分类管理",
       requiresAuth: true,
-      roles: ["admin", "maintainer"],
+      roles: ["admin"],
     },
   },
   {
@@ -65,7 +120,7 @@ const routes = [
     meta: {
       title: "文档管理",
       requiresAuth: true,
-      roles: ["admin", "maintainer"],
+      roles: ["admin"],
     },
   },
   {
@@ -75,7 +130,7 @@ const routes = [
     meta: {
       title: "知识片段管理",
       requiresAuth: true,
-      roles: ["admin", "maintainer"],
+      roles: ["admin"],
     },
   },
   {
