@@ -802,6 +802,25 @@ function 去重追加来源(列表, 结果项) {
   }
 }
 
+const 默认核心说明 = "这组文档建议按“准备账号和权限 → 配置密钥 → 提交调用请求 → 查询结果 → 排查错误”的顺序阅读。代码和 JSON 示例只用于最后核对，不需要一开始逐字段理解。";
+
+function 生成核心说明(结果项) {
+  const 原文 = 清理引导文字(截取说明文本(结果项?.chunk_text));
+
+  if (!原文) {
+    return 默认核心说明;
+  }
+
+  const 说明 = 生成初学者说明(结果项, "common_errors");
+
+  // 命中的是可读说明时，核心回答直接用这段原文，不用和文档无关的兜底句。
+  if (说明 === 原文) {
+    return 说明;
+  }
+
+  return 默认核心说明;
+}
+
 function 构建步骤化引导(queryText, list) {
   if (!Array.isArray(list) || list.length === 0) {
     return undefined;
@@ -899,7 +918,7 @@ function 构建步骤化引导(queryText, list) {
   return {
     title: `问题引导：${queryText}`,
     platform_hint: 推断平台提示(queryText, list),
-    core_answer: "这组文档建议按“准备账号和权限 → 配置密钥 → 提交调用请求 → 查询结果 → 排查错误”的顺序阅读。代码和 JSON 示例只用于最后核对，不需要一开始逐字段理解。",
+    core_answer: 生成核心说明(首条结果),
     reference_document: 首条结果.document_title || "未知文档",
     preparation: 准备事项,
     authentication: 鉴权说明,
