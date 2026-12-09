@@ -8,6 +8,7 @@ import {
   更新学习进度,
   读取学习图片,
 } from "../services/learn.service";
+import { 渲染Markdown } from "../utils/markdown-renderer";
 
 const route = useRoute();
 const router = useRouter();
@@ -45,6 +46,11 @@ const 相关问题 = computed(() => {
 
   return 问题列表.filter((问题) => !问题.step_key || 问题.step_key === 步骤编号);
 });
+
+function 渲染正文(文本) {
+  const 内容 = String(文本 || "").trim();
+  return 内容 ? 渲染Markdown(内容) : "";
+}
 
 function 释放图片地址() {
   Object.values(图片地址.value).forEach((地址) => URL.revokeObjectURL(地址));
@@ -282,9 +288,12 @@ onBeforeUnmount(释放图片地址);
         >
           {{ 详细已展开 ? "收起详细说明" : "展开详细说明" }}
         </el-button>
-        <div v-if="详细已展开" class="learn-detail" data-testid="step-detail">
-          {{ 当前步骤.detail_md || "这一步没有补充说明。" }}
-        </div>
+        <div
+          v-if="详细已展开"
+          class="learn-detail markdown-body"
+          data-testid="step-detail"
+          v-html="渲染正文(当前步骤.detail_md) || '这一步没有补充说明。'"
+        ></div>
 
         <section v-if="当前步骤.code_text" class="learn-code-wrap">
           <div class="learn-code-bar">
@@ -314,6 +323,11 @@ onBeforeUnmount(释放图片地址);
           <article v-for="问题 in 相关问题" :key="问题.faq_key">
             <strong>{{ 问题.title }}</strong>
             <p>{{ 问题.summary }}</p>
+            <div
+              v-if="问题.detail_md"
+              class="learn-faq-detail markdown-body"
+              v-html="渲染正文(问题.detail_md)"
+            ></div>
             <div v-if="问题.assets?.length" class="learn-images" data-testid="faq-images">
               <figure v-for="图片 in 问题.assets" :key="图片.id">
                 <img v-if="图片地址[图片.id]" :src="图片地址[图片.id]" :alt="图片.alt_text || '常见问题图片'">
@@ -440,6 +454,17 @@ onBeforeUnmount(释放图片地址);
   padding: 14px 16px;
   border-radius: 12px;
   background: #f6f9fd;
+}
+
+.markdown-body :deep(img) {
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid #e5ecf6;
+}
+
+.markdown-body :deep(p),
+.learn-faq-detail {
+  margin: 8px 0 0;
 }
 
 .learn-code-wrap {

@@ -25,6 +25,7 @@ import {
   删除教程图片,
   读取管理图片,
 } from "../services/admin-content.service";
+import { 渲染Markdown } from "../utils/markdown-renderer";
 
 const route = useRoute();
 const 加载中 = ref(false);
@@ -113,6 +114,11 @@ const 核验文案 = {
 const 当前资料 = computed(() => {
   return 资料列表.value.find((资料) => 资料.id === 步骤表单.source_document_id) || null;
 });
+
+function 渲染正文(文本) {
+  const 内容 = String(文本 || "").trim();
+  return 内容 ? 渲染Markdown(内容) : "";
+}
 
 function 释放图片() {
   Object.values(图片地址.value).forEach((地址) => URL.revokeObjectURL(地址));
@@ -740,7 +746,7 @@ onBeforeUnmount(释放图片);
       <div v-if="当前步骤" class="preview">
         <h3>{{ 步骤表单.title }}</h3>
         <p>{{ 步骤表单.summary }}</p>
-        <p class="preview-detail">{{ 步骤表单.detail_md }}</p>
+        <div class="preview-detail markdown-body" v-html="渲染正文(步骤表单.detail_md) || '这一步没有补充说明。'"></div>
         <el-alert
           v-if="步骤表单.code_is_placeholder && 步骤表单.code_text"
           type="warning"
@@ -779,6 +785,11 @@ onBeforeUnmount(释放图片);
 .preview-detail {
   color: #5d7190;
   line-height: 1.7;
+}
+
+.preview-detail :deep(img) {
+  max-width: 100%;
+  border-radius: 12px;
 }
 
 .editor-head h2,

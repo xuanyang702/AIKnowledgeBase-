@@ -11,9 +11,38 @@ function 安全链接(url) {
   return /^https?:\/\//i.test(url) ? url : "#";
 }
 
+function 是本站图片地址(地址) {
+  return /^\/api\/(?:learn|admin)\/assets\/[1-9]\d*$/.test(地址);
+}
+
+function 渲染图片标记(说明, 地址) {
+  if (!是本站图片地址(地址)) {
+    return `<p>${转义HTML(`![${说明}](${地址})`)}</p>`;
+  }
+
+  const 安全说明 = 转义HTML(说明 || "图片");
+  return `<figure class="markdown-image"><img src="${地址}" alt="${安全说明}"></figure>`;
+}
+
+function 渲染已转义图片(说明, 地址, 原文) {
+  const 还原地址 = 地址
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, "\"")
+    .replace(/&#39;/g, "'");
+
+  if (!是本站图片地址(还原地址)) {
+    return 原文;
+  }
+
+  return `<img src="${还原地址}" alt="${说明 || "图片"}">`;
+}
+
 function 渲染行内内容(value) {
   let html = 转义HTML(value);
 
+  html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (原文, 说明, 地址) => {
+    return 渲染已转义图片(说明, 地址, 原文);
+  });
   html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/gi, (_, label, url) => {
     return `<a href="${转义HTML(安全链接(url))}" target="_blank" rel="noreferrer">${label}</a>`;
   });
@@ -89,6 +118,13 @@ export function 渲染Markdown(markdown = "") {
       const table = 渲染表格(lines, index);
       blocks.push(table.html);
       index = table.nextIndex;
+      continue;
+    }
+
+    const 图片行 = line.match(/^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/);
+    if (图片行) {
+      blocks.push(渲染图片标记(图片行[1], 图片行[2]));
+      index += 1;
       continue;
     }
 
