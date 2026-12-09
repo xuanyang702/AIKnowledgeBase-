@@ -16,6 +16,9 @@ frontend/.env
 # SQLite 数据文件
 backend/data/
 *.db
+
+# 本地备份。脚本可以生成这些文件，但不要提交。
+backend/backups/
 *.sqlite
 *.sqlite3
 
