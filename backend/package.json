@@ -13,6 +13,7 @@
     "import:official-docs": "node scripts/import-official-docs.js",
     "import:collected-docs": "node scripts/import-collected-docs.js",
     "benchmark:1000": "node scripts/benchmark-1000-fragments.js",
+    "perf:chapter15": "node scripts/measure-chapter15-performance.js",
     "corpus:report": "node scripts/corpus-report.js"
   },
   "keywords": [],
