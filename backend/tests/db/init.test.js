@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const bcrypt = require("bcryptjs");
 
 const 临时目录 = fs.mkdtempSync(path.join(os.tmpdir(), "ai-knowledge-db-"));
 const 测试数据库路径 = path.join(临时目录, "test.db");
@@ -92,6 +93,34 @@ test("重复初始化不应重复插入默认分类", async () => {
   );
 
   assert.equal(分类统计.total, 5);
+});
+
+test("重复初始化不再覆盖已经修改的管理员密码", async () => {
+  await 初始化数据库();
+  const 数据库 = await 获取数据库实例();
+  const 原记录 = await 查询单条(
+    数据库,
+    "SELECT id, password_hash FROM users WHERE username = ?",
+    ["admin"],
+  );
+
+  assert.equal(await bcrypt.compare("admin123", 原记录.password_hash), true);
+
+  const 新密码哈希 = await bcrypt.hash("changed-admin-password", 10);
+  await 执行语句(
+    数据库,
+    "UPDATE users SET password_hash = ? WHERE id = ?",
+    [新密码哈希, 原记录.id],
+  );
+  await 初始化数据库();
+
+  const 再查 = await 查询单条(
+    数据库,
+    "SELECT password_hash FROM users WHERE username = ?",
+    ["admin"],
+  );
+  assert.equal(await bcrypt.compare("changed-admin-password", 再查.password_hash), true);
+  assert.equal(await bcrypt.compare("admin123", 再查.password_hash), false);
 });
 
 test("向量索引表在删除旧记录后应可继续写入新向量", async () => {
