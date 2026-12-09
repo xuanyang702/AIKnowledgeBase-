@@ -68,15 +68,8 @@ async function 初始化默认管理员(数据库) {
 
     let 管理员用户ID = 已存在管理员?.id;
 
-    if (管理员用户ID) {
-      await 执行语句(
-        数据库,
-        `UPDATE users
-         SET password_hash = ?, display_name = ?, status = ?, updated_at = ?
-         WHERE id = ?`,
-        [密码哈希, 默认管理员显示名, "active", 当前时间, 管理员用户ID],
-      );
-    } else {
+    // 只在第一次创建管理员时写入默认密码。之后再初始化，不再覆盖已经改过的密码。
+    if (!管理员用户ID) {
       const 创建结果 = await 执行语句(
         数据库,
         `INSERT INTO users (

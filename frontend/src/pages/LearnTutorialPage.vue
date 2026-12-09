@@ -7,7 +7,9 @@ import {
   记住学习位置,
   更新学习进度,
   读取学习图片,
+  获取模拟首次返回,
 } from "../services/learn.service";
+import { 渲染Markdown } from "../utils/markdown-renderer";
 
 const route = useRoute();
 const router = useRouter();
@@ -15,6 +17,7 @@ const 加载中 = ref(false);
 const 教程 = ref(null);
 const 详细已展开 = ref(false);
 const 图片地址 = ref({});
+const 模拟返回 = ref(null);
 
 const 进度文案 = {
   not_started: "未开始",
@@ -46,21 +49,49 @@ const 相关问题 = computed(() => {
   return 问题列表.filter((问题) => !问题.step_key || 问题.step_key === 步骤编号);
 });
 
+function 渲染正文(文本) {
+  const 内容 = String(文本 || "").trim();
+  return 内容 ? 渲染Markdown(内容) : "";
+}
+
 function 释放图片地址() {
   Object.values(图片地址.value).forEach((地址) => URL.revokeObjectURL(地址));
   图片地址.value = {};
 }
 
+function 收集当前图片(步骤) {
+  const 列表 = [...(步骤?.assets || [])];
+  const 步骤编号 = 步骤?.step_key;
+
+  for (const 问题 of 教程.value?.faqs || []) {
+    if (问题.step_key && 问题.step_key !== 步骤编号) {
+      continue;
+    }
+
+    列表.push(...(问题.assets || []));
+  }
+
+  return 列表;
+}
+
 async function 加载图片(步骤) {
   释放图片地址();
+  const 图片列表 = 收集当前图片(步骤);
 
-  if (!步骤?.assets?.length) {
+  if (!图片列表.length) {
     return;
   }
 
   const 地址表 = {};
+  const 已见 = new Set();
 
-  for (const 图片 of 步骤.assets) {
+  for (const 图片 of 图片列表) {
+    if (已见.has(图片.id)) {
+      continue;
+    }
+
+    已见.add(图片.id);
+
     try {
       地址表[图片.id] = await 读取学习图片(图片.id);
     } catch (error) {
@@ -191,8 +222,32 @@ watch(
   { immediate: true },
 );
 
+const 模拟返回文本 = computed(() => {
+  if (!模拟返回.value?.响应) {
+    return "";
+  }
+
+  return JSON.stringify(模拟返回.value.响应, null, 2);
+});
+
+async function 加载模拟返回(步骤) {
+  模拟返回.value = null;
+
+  if (步骤?.step_key !== "read-response") {
+    return;
+  }
+
+  try {
+    const 结果 = await 获取模拟首次返回();
+    模拟返回.value = 结果.data;
+  } catch (error) {
+    模拟返回.value = null;
+  }
+}
+
 watch(当前步骤, (步骤) => {
   加载图片(步骤);
+  加载模拟返回(步骤);
 });
 
 onBeforeUnmount(释放图片地址);
@@ -259,9 +314,12 @@ onBeforeUnmount(释放图片地址);
         >
           {{ 详细已展开 ? "收起详细说明" : "展开详细说明" }}
         </el-button>
-        <div v-if="详细已展开" class="learn-detail" data-testid="step-detail">
-          {{ 当前步骤.detail_md || "这一步没有补充说明。" }}
-        </div>
+        <div
+          v-if="详细已展开"
+          class="learn-detail markdown-body"
+          data-testid="step-detail"
+          v-html="渲染正文(当前步骤.detail_md) || '这一步没有补充说明。'"
+        ></div>
 
         <section v-if="当前步骤.code_text" class="learn-code-wrap">
           <div class="learn-code-bar">
@@ -279,6 +337,27 @@ onBeforeUnmount(释放图片地址);
           <pre class="learn-code" data-testid="code-block">{{ 当前步骤.code_text }}</pre>
         </section>
 
+        <section
+          v-if="当前步骤.step_key === 'read-response'"
+          class="mock-response"
+          data-testid="mock-response"
+        >
+          <el-alert
+            type="warning"
+            :closable="false"
+            show-icon
+            title="模拟数据 / 示例返回，不是真实调用结果"
+            description="字段结构照抄 DeepSeek 官方 Chat Completions 的非流式示例。本站没有用真实密钥验证过。你自己的终端里打印出来的内容，以当次实际结果为准。"
+          />
+          <p v-if="模拟返回?.说明" class="mock-note">{{ 模拟返回.说明 }}</p>
+          <p v-if="模拟返回?.来源" class="learn-verify">
+            结构来源：
+            <a :href="模拟返回.来源" target="_blank" rel="noopener noreferrer">{{ 模拟返回.来源 }}</a>
+            <span v-if="模拟返回.核对日期">（核对日期 {{ 模拟返回.核对日期 }}）</span>
+          </p>
+          <pre v-if="模拟返回文本" class="learn-code" data-testid="mock-response-json">{{ 模拟返回文本 }}</pre>
+        </section>
+
         <div v-if="当前步骤.assets?.length" class="learn-images">
           <figure v-for="图片 in 当前步骤.assets" :key="图片.id">
             <img v-if="图片地址[图片.id]" :src="图片地址[图片.id]" :alt="图片.alt_text || '教程图片'">
@@ -291,6 +370,17 @@ onBeforeUnmount(释放图片地址);
           <article v-for="问题 in 相关问题" :key="问题.faq_key">
             <strong>{{ 问题.title }}</strong>
             <p>{{ 问题.summary }}</p>
+            <div
+              v-if="问题.detail_md"
+              class="learn-faq-detail markdown-body"
+              v-html="渲染正文(问题.detail_md)"
+            ></div>
+            <div v-if="问题.assets?.length" class="learn-images" data-testid="faq-images">
+              <figure v-for="图片 in 问题.assets" :key="图片.id">
+                <img v-if="图片地址[图片.id]" :src="图片地址[图片.id]" :alt="图片.alt_text || '常见问题图片'">
+                <figcaption>{{ 图片.alt_text || "常见问题图片" }}</figcaption>
+              </figure>
+            </div>
           </article>
         </section>
 
@@ -413,6 +503,17 @@ onBeforeUnmount(释放图片地址);
   background: #f6f9fd;
 }
 
+.markdown-body :deep(img) {
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid #e5ecf6;
+}
+
+.markdown-body :deep(p),
+.learn-faq-detail {
+  margin: 8px 0 0;
+}
+
 .learn-code-wrap {
   display: grid;
   gap: 10px;
@@ -438,6 +539,18 @@ onBeforeUnmount(释放图片地址);
   font-size: 13px;
   line-height: 1.7;
   white-space: pre-wrap;
+}
+
+.mock-response {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.mock-note {
+  margin: 0;
+  color: #5d7190;
+  line-height: 1.7;
 }
 
 .learn-images {

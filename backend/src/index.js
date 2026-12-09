@@ -19,8 +19,33 @@ dotenv.config();
 const app = express();
 const port = process.env.PORT || 3000;
 
-// 配置跨域访问，便于前后端分离联调
-app.use(cors());
+const 本地开发来源 = [
+  "http://127.0.0.1:5173",
+  "http://localhost:5173",
+];
+
+function 读取允许的跨域来源() {
+  const 配置来源 = String(process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((来源) => 来源.trim())
+    .filter(Boolean);
+
+  return [...new Set([...本地开发来源, ...配置来源])];
+}
+
+const 允许的跨域来源 = 读取允许的跨域来源();
+
+// 浏览器来源可配置。未配置时仍允许本地开发页，不把部署域名写死。
+app.use(cors({
+  origin(来源, 回调) {
+    if (!来源 || 允许的跨域来源.includes(来源)) {
+      回调(null, true);
+      return;
+    }
+
+    回调(null, false);
+  },
+}));
 
 // 配置 JSON 请求体解析
 app.use(express.json());

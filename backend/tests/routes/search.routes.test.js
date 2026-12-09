@@ -482,7 +482,9 @@ test("全文检索接口应支持从自然语言问句中提取关键术语后�
     assert.equal(检索结果.body.data.total, 1);
     assert.equal(检索结果.body.data.list[0].id, 目标片段ID);
     assert.match(检索结果.body.data.list[0].chunk_text, /ApiKey|submitTask/);
-    assert.equal(检索结果.body.data.guide, undefined);
+    // 管理端全文检索在初学者模式下也会带回引导，页面直接读取 guide。引导内容应来自命中的原文。
+    assert.equal(typeof 检索结果.body.data.guide, "object");
+    assert.match(检索结果.body.data.guide.core_answer, /ApiKey|submitTask/);
   } finally {
     server.close();
   }

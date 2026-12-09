@@ -67,9 +67,11 @@ onMounted(读取教程);
         <h3>{{ 教程.title }}</h3>
         <p>{{ 教程.summary }}</p>
         <el-progress
+          class="learn-progress"
           :percentage="教程.progress?.percent || 0"
           :stroke-width="8"
           :show-text="false"
+          color="#1e4e86"
         />
         <p class="learn-progress-text">
           已完成 {{ 教程.progress?.completed_count || 0 }}
@@ -152,8 +154,20 @@ onMounted(读取教程);
 
 .learn-percent,
 .learn-progress-text {
-  color: #6b82a3;
+  color: #1e4e86;
   font-size: 13px;
+}
+
+.learn-progress-text {
+  color: #5d7190;
+}
+
+.learn-progress :deep(.el-progress-bar__outer) {
+  background-color: #e4eef6;
+}
+
+.learn-progress :deep(.el-progress-bar__inner) {
+  background-color: #1e4e86;
 }
 
 .learn-card-actions {
