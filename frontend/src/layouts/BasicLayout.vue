@@ -6,10 +6,13 @@ import {
   Bell,
   DataAnalysis,
   Document,
+  EditPen,
   Expand,
   Fold,
   FolderOpened,
   Histogram,
+  Notebook,
+  Reading,
   Search,
   SwitchButton,
   Tickets,
@@ -64,39 +67,60 @@ const 当前日期文本 = computed(() => {
 const 导航菜单列表 = computed(() => {
   const 原始菜单 = [
     {
+      key: "learn",
+      title: "学习首页",
+      icon: Reading,
+      route: "/learn",
+      roles: ["admin", "maintainer", "consumer"],
+    },
+    {
+      key: "learn-search",
+      title: "学习搜索",
+      icon: Search,
+      route: "/learn/search",
+      roles: ["admin", "maintainer", "consumer"],
+    },
+    {
+      key: "tutorials",
+      title: "教程管理",
+      icon: EditPen,
+      route: "/admin/tutorials",
+      roles: ["admin"],
+    },
+    {
       key: "home",
       title: "系统首页",
       icon: DataAnalysis,
       route: "/",
-      roles: ["admin", "maintainer", "consumer"],
+      roles: ["admin"],
     },
     {
       key: "search",
       title: "智能检索",
-      icon: Search,
+      icon: Notebook,
       route: "/search",
-      roles: ["admin", "maintainer", "consumer"],
+      roles: ["admin"],
     },
     {
       key: "documents",
       title: "文档管理",
       icon: Document,
       route: "/documents",
-      roles: ["admin", "maintainer"],
+      roles: ["admin"],
     },
     {
       key: "categories",
       title: "分类管理",
       icon: FolderOpened,
       route: "/categories",
-      roles: ["admin", "maintainer"],
+      roles: ["admin"],
     },
     {
       key: "fragments",
       title: "知识片段",
       icon: Tickets,
       route: "/fragments",
-      roles: ["admin", "maintainer"],
+      roles: ["admin"],
     },
     {
       key: "logs",
@@ -124,6 +148,14 @@ const 导航菜单列表 = computed(() => {
   return 原始菜单.filter((菜单项) => {
     return 菜单项.roles.some((角色) => 用户状态仓库.角色列表.includes(角色));
   });
+});
+
+const 当前菜单索引 = computed(() => {
+  const 路径 = 当前路由.path;
+  const 菜单 = [...导航菜单列表.value].sort((左, 右) => 右.route.length - 左.route.length);
+  const 命中 = 菜单.find((菜单项) => 路径 === 菜单项.route || 路径.startsWith(`${菜单项.route}/`));
+
+  return 命中?.route || 路径;
 });
 
 const 顶部快捷标签 = computed(() => {
@@ -158,8 +190,9 @@ async function 退出登录() {
       </div>
 
       <el-menu
+        :key="当前菜单索引"
         :collapse="侧栏是否折叠"
-        :default-active="当前路由.path"
+        :default-active="当前菜单索引"
         class="crud-menu"
         router
       >

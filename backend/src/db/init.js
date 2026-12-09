@@ -9,6 +9,7 @@ const {
 const { 初始化数据库结构, 初始化默认分类 } = require("./init-schema");
 const { 初始化全文检索表 } = require("./init-fts");
 const { 初始化向量索引表, 检查向量扩展是否可用 } = require("./init-vec");
+const { 初始化入门内容种子 } = require("./seed-learning");
 const bcrypt = require("bcryptjs");
 
 const 默认角色列表 = [
@@ -124,6 +125,7 @@ async function 初始化数据库() {
   await 初始化默认分类(数据库);
   await 初始化全文检索表(数据库);
   await 初始化向量索引表(数据库);
+  await 初始化入门内容种子(数据库);
 
   const 分类统计 = await 查询单条(
     数据库,

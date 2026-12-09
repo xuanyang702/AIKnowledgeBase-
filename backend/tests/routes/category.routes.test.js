@@ -119,34 +119,72 @@ async function 注册并登录(server, { username, displayName, roleKey }) {
   return 登录结果.body.data.token;
 }
 
-test("获取全部分类树形结构应为公开接口", async () => {
+test("分类树需要登录，并且仅管理员可访问", async () => {
   await 初始化测试数据库();
   const server = await 创建测试服务();
 
   try {
-    const response = await 发送请求(server, {
+    const 未登录 = await 发送请求(server, {
       method: "GET",
       pathName: "/api/categories/tree",
     });
+    const consumerToken = await 注册并登录(server, {
+      username: "tree-consumer",
+      displayName: "分类树普通用户",
+      roleKey: "consumer",
+    });
+    const adminToken = await 注册并登录(server, {
+      username: "tree-admin",
+      displayName: "分类树管理员",
+      roleKey: "admin",
+    });
+    const 普通用户 = await 发送请求(server, {
+      method: "GET",
+      pathName: "/api/categories/tree",
+      token: consumerToken,
+    });
+    const 管理员 = await 发送请求(server, {
+      method: "GET",
+      pathName: "/api/categories/tree",
+      token: adminToken,
+    });
 
-    assert.equal(response.status, 200);
-    assert.equal(response.body.message, "获取分类树成功");
-    assert.ok(Array.isArray(response.body.data));
+    assert.equal(未登录.status, 401);
+    assert.equal(普通用户.status, 403);
+    assert.equal(管理员.status, 200);
+    assert.equal(管理员.body.message, "获取分类树成功");
+    assert.ok(Array.isArray(管理员.body.data));
   } finally {
     server.close();
   }
 });
 
-test("maintainer 应可创建和更新分类", async () => {
+test("仅 admin 可创建和更新分类，maintainer 应被拒绝", async () => {
   await 初始化测试数据库();
   const server = await 创建测试服务();
 
   try {
     const token = await 注册并登录(server, {
+      username: "admin-category-edit",
+      displayName: "分类管理员",
+      roleKey: "admin",
+    });
+    const maintainerToken = await 注册并登录(server, {
       username: "maintainer01",
       displayName: "知识维护人员一号",
       roleKey: "maintainer",
     });
+    const 拒绝结果 = await 发送请求(server, {
+      method: "POST",
+      pathName: "/api/categories",
+      token: maintainerToken,
+      body: {
+        category_name: "维护员分类",
+        category_code: "maintainer-category",
+      },
+    });
+
+    assert.equal(拒绝结果.status, 403);
 
     const 创建结果 = await 发送请求(server, {
       method: "POST",
@@ -224,7 +262,7 @@ test("admin 应可递归删除分类", async () => {
   }
 });
 
-test("所有登录用户均可分页查询分类", async () => {
+test("仅 admin 可分页查询分类，普通用户应被拒绝", async () => {
   await 初始化测试数据库();
   const server = await 创建测试服务();
 
@@ -251,12 +289,18 @@ test("所有登录用户均可分页查询分类", async () => {
       },
     });
 
-    const 查询结果 = await 发送请求(server, {
+    const 拒绝结果 = await 发送请求(server, {
       method: "GET",
       pathName: "/api/categories?page=1&page_size=10",
       token: consumerToken,
     });
+    const 查询结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: "/api/categories?page=1&page_size=10",
+      token: adminToken,
+    });
 
+    assert.equal(拒绝结果.status, 403);
     assert.equal(查询结果.status, 200);
     assert.ok(查询结果.body.data.total >= 1);
     assert.ok(Array.isArray(查询结果.body.data.list));

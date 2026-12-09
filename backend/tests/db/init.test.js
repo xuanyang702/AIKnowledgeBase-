@@ -70,6 +70,14 @@ test("数据库初始化后应创建核心表、检索表和默认分类", async
     "search_logs",
     "user_roles",
     "users",
+    "tutorials",
+    "tutorial_steps",
+    "tutorial_assets",
+    "faqs",
+    "learning_progress",
+    "learning_positions",
+    "content_operation_logs",
+    "learning_content_fts",
   ]) {
     assert.ok(已创建表名.includes(必需表), `缺少表或虚拟表：${必需表}`);
   }

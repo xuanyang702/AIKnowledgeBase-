@@ -9,6 +9,7 @@ const {
 } = require("../controllers/document.controller");
 const { 身份认证中间件 } = require("../middlewares/auth.middleware");
 const { 创建角色中间件 } = require("../middlewares/role.middleware");
+const { 刷新数据库角色中间件 } = require("../middlewares/fresh-role.middleware");
 const {
   默认上传目录,
   确保上传目录存在,
@@ -31,18 +32,14 @@ const upload = multer({
   storage,
 });
 
-// 所有文档接口均需登录
+// 原始资料只允许管理员访问，并且每次都从数据库重新确认角色和账号状态
 router.use(身份认证中间件);
+router.use(刷新数据库角色中间件);
 
-// 所有登录用户可查询文档
-router.get("/", 创建角色中间件(["admin", "maintainer", "consumer"]), listDocuments);
-router.get("/:id", 创建角色中间件(["admin", "maintainer", "consumer"]), getDocumentById);
-
-// 管理员和维护人员可创建、更新文档
-router.post("/", 创建角色中间件(["admin", "maintainer"]), upload.single("file"), createDocument);
-router.put("/:id", 创建角色中间件(["admin", "maintainer"]), updateDocument);
-
-// 仅管理员可删除文档
+router.get("/", 创建角色中间件(["admin"]), listDocuments);
+router.get("/:id", 创建角色中间件(["admin"]), getDocumentById);
+router.post("/", 创建角色中间件(["admin"]), upload.single("file"), createDocument);
+router.put("/:id", 创建角色中间件(["admin"]), updateDocument);
 router.delete("/:id", 创建角色中间件(["admin"]), deleteDocument);
 
 module.exports = router;

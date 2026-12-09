@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { 登录请求 } from "../services/auth.service";
 import { useUserStore } from "../stores/user.store";
+import { 登录后的路径 } from "../utils/home-path";
 
 const router = useRouter();
 const route = useRoute();
@@ -65,9 +66,9 @@ async function 执行登录() {
 
     const 回跳地址 = typeof route.query.redirect === "string"
       ? route.query.redirect
-      : "/";
+      : "";
 
-    await router.push(回跳地址);
+    await router.push(登录后的路径(roles, 回跳地址));
   } catch (error) {
     const 错误消息 = error?.response?.data?.message
       || error?.message
@@ -85,13 +86,13 @@ async function 执行登录() {
       <div class="crud-panel overflow-hidden px-8 py-8 sm:px-10">
         <div class="mb-8 text-center">
           <p class="text-sm font-medium tracking-[0.18em] text-[#6b86aa]">
-            AI KNOWLEDGE BASE
+            AI 知识库
           </p>
           <h1 class="mt-3 text-[2rem] font-semibold text-[#1f3b63]">
             登录系统
           </h1>
           <p class="mt-3 text-sm leading-7 text-[#6f88aa]">
-            输入账号与密码，进入 AI 知识库后台工作区。
+            登录后进入 DeepSeek macOS 入门教程。管理员会进入教程管理。
           </p>
         </div>
 
@@ -129,14 +130,14 @@ async function 执行登录() {
               :disabled="提交中"
               @click="执行登录"
             >
-              进入后台
+              登录
             </el-button>
           </el-form-item>
         </el-form>
 
         <div class="mt-6 flex items-center justify-center text-sm text-[#6f88aa]">
           <span>还没有账号？</span>
-          <RouterLink to="/register" class="ml-2 font-semibold text-[#3b82f6]">
+          <RouterLink to="/register" class="ml-2 font-semibold text-[#1e4e86]">
             去注册一个
           </RouterLink>
         </div>

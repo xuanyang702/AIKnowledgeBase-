@@ -96,7 +96,7 @@ async function 执行注册() {
       <div class="crud-panel overflow-hidden px-8 py-8 sm:px-10">
         <div class="mb-8 text-center">
           <p class="text-sm font-medium tracking-[0.18em] text-[#6b86aa]">
-            AI KNOWLEDGE BASE
+            AI 知识库
           </p>
           <h1 class="mt-3 text-[2rem] font-semibold text-[#1f3b63]">
             注册账号
@@ -155,7 +155,7 @@ async function 执行注册() {
 
         <div class="mt-6 flex items-center justify-center text-sm text-[#6f88aa]">
           <span>已经有账号？</span>
-          <RouterLink to="/login" class="ml-2 font-semibold text-[#3b82f6]">
+          <RouterLink to="/login" class="ml-2 font-semibold text-[#1e4e86]">
             去登录
           </RouterLink>
         </div>

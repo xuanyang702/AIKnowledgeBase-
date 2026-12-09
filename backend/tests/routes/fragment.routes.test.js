@@ -179,7 +179,7 @@ async function 创建测试文档(数据) {
   return 写入结果.lastID;
 }
 
-test("maintainer 应可批量创建知识片段", async () => {
+test("仅 admin 可批量创建知识片段", async () => {
   const { categoryId } = await 初始化测试数据库();
   const server = await 创建测试服务();
 
@@ -214,7 +214,7 @@ test("maintainer 应可批量创建知识片段", async () => {
     const 创建结果 = await 发送请求(server, {
       method: "POST",
       pathName: "/api/fragments",
-      token: maintainerToken,
+      token: adminToken,
       body: {
         fragments: [
           {
@@ -245,7 +245,7 @@ test("maintainer 应可批量创建知识片段", async () => {
   }
 });
 
-test("所有登录用户应可根据文档 ID 查询片段和分页查询片段", async () => {
+test("仅 admin 可查询片段，普通用户应被拒绝", async () => {
   const { categoryId } = await 初始化测试数据库();
   const server = await 创建测试服务();
 
@@ -301,17 +301,29 @@ test("所有登录用户应可根据文档 ID 查询片段和分页查询片段"
       },
     });
 
-    const 文档片段结果 = await 发送请求(server, {
+    const 拒绝文档片段 = await 发送请求(server, {
       method: "GET",
       pathName: `/api/fragments/document/${documentId}`,
       token: consumerToken,
     });
-    const 分页查询结果 = await 发送请求(server, {
+    const 拒绝分页 = await 发送请求(server, {
       method: "GET",
       pathName: `/api/fragments?page=1&page_size=10&document_id=${documentId}&category_id=${categoryId}`,
       token: consumerToken,
     });
+    const 文档片段结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: `/api/fragments/document/${documentId}`,
+      token: adminToken,
+    });
+    const 分页查询结果 = await 发送请求(server, {
+      method: "GET",
+      pathName: `/api/fragments?page=1&page_size=10&document_id=${documentId}&category_id=${categoryId}`,
+      token: adminToken,
+    });
 
+    assert.equal(拒绝文档片段.status, 403);
+    assert.equal(拒绝分页.status, 403);
     assert.equal(文档片段结果.status, 200);
     assert.equal(文档片段结果.body.data.length, 2);
     assert.equal(分页查询结果.status, 200);
@@ -396,7 +408,7 @@ test("consumer 删除片段应被拦截，admin 应可删除指定文档下全�
   }
 });
 
-test("maintainer 应可更新单条片段，consumer 更新应被拦截", async () => {
+test("仅 admin 可更新单条片段，maintainer 与 consumer 应被拦截", async () => {
   const { categoryId } = await 初始化测试数据库();
   const server = await 创建测试服务();
 
@@ -459,10 +471,19 @@ test("maintainer 应可更新单条片段，consumer 更新应被拦截", async 
         chunk_text: "普通用户尝试更新",
       },
     });
-    const 更新结果 = await 发送请求(server, {
+    const 维护员更新结果 = await 发送请求(server, {
       method: "PUT",
       pathName: `/api/fragments/${fragmentId}`,
       token: maintainerToken,
+      body: {
+        chunk_title: "维护员尝试更新",
+        chunk_text: "不应成功",
+      },
+    });
+    const 更新结果 = await 发送请求(server, {
+      method: "PUT",
+      pathName: `/api/fragments/${fragmentId}`,
+      token: adminToken,
       body: {
         chunk_title: "更新后标题",
         chunk_text: "更新后正文",
@@ -471,6 +492,7 @@ test("maintainer 应可更新单条片段，consumer 更新应被拦截", async 
     });
 
     assert.equal(无权限更新结果.status, 403);
+    assert.equal(维护员更新结果.status, 403);
     assert.equal(更新结果.status, 200);
     assert.equal(更新结果.body.message, "更新知识片段成功");
     assert.equal(更新结果.body.data.chunk_title, "更新后标题");
