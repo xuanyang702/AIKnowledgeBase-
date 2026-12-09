@@ -738,8 +738,8 @@ onMounted(() => {
 }
 
 .search-mode-card.is-selected::before {
-  background: #3b6df6;
-  box-shadow: 0 0 0 4px rgba(59, 109, 246, 0.12);
+  background: #1e4e86;
+  box-shadow: 0 0 0 4px rgba(30, 78, 134, 0.16);
 }
 
 .search-control-layout {

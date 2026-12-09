@@ -9,22 +9,23 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --el-color-primary: #3b6df6;
-  --el-color-primary-light-3: #6991ff;
-  --el-color-primary-light-5: #8faeff;
-  --el-color-primary-light-7: #bfd1ff;
-  --el-color-primary-light-8: #dbe6ff;
-  --el-color-primary-light-9: #eef4ff;
+  --el-color-primary: #1e4e86;
+  --el-color-primary-light-3: #4d74a4;
+  --el-color-primary-light-5: #7a9bbd;
+  --el-color-primary-light-7: #b7c9dc;
+  --el-color-primary-light-8: #d5e1ec;
+  --el-color-primary-light-9: #eef3f8;
   --crud-title-color: #183153;
   --crud-text-soft: #7b88a3;
   --crud-page-bg: #eef2f7;
-  --crud-sidebar-bg: linear-gradient(180deg, #3c74f3 0%, #3266df 100%);
+  /* DESIGN.md 要求导航用深蓝、深灰，不以工作台文档里的亮蓝 #3b6df6 做大面积底色。 */
+  --crud-sidebar-bg: linear-gradient(180deg, #1a2740 0%, #243044 100%);
   --crud-header-bg: #ffffff;
   --crud-card-border: #e5ecf6;
   --crud-table-head-bg: #f3f7fd;
   --crud-sidebar-transition-duration: 280ms;
   --crud-sidebar-transition-easing: cubic-bezier(0.22, 1, 0.36, 1);
-  --crud-app-blue: #3772f5;
+  --crud-app-blue: #1e4e86;
   --crud-app-cyan: #2fa7d9;
   --crud-app-orange: #ff8a3d;
   --crud-app-teal: #2dbfa6;
@@ -187,10 +188,10 @@ button {
 
 .crud-menu .el-menu-item.is-active {
   color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.18) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
   box-shadow:
-    inset 3px 0 0 #ffffff,
-    0 8px 18px rgba(31, 66, 152, 0.2);
+    inset 3px 0 0 #5eb4c6,
+    0 8px 18px rgba(16, 28, 44, 0.24);
 }
 
 .crud-menu .el-menu-item.is-active .el-icon {
@@ -283,7 +284,7 @@ button {
 }
 
 .crud-header-tab.is-active {
-  color: #3c74f3;
+  color: #1e4e86;
   font-weight: 600;
 }
 
@@ -294,7 +295,7 @@ button {
   bottom: 0;
   height: 2px;
   border-radius: 999px;
-  background: #3c74f3;
+  background: #1e4e86;
   content: "";
 }
 
@@ -546,7 +547,7 @@ button {
 }
 
 .home-breadcrumb-item.is-active {
-  color: #3b6df6;
+  color: #1e4e86;
   font-weight: 600;
 }
 
@@ -557,7 +558,7 @@ button {
   bottom: 0;
   height: 2px;
   border-radius: 999px;
-  background: #3b6df6;
+  background: #1e4e86;
   content: "";
 }
 
@@ -1063,7 +1064,7 @@ button {
 .crud-header-icon:hover {
   border-color: #c8d9fb;
   background: #eef4ff !important;
-  color: #3b6df6 !important;
+  color: #1e4e86 !important;
 }
 
 .crud-main {

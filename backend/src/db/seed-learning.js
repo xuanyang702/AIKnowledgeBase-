@@ -48,19 +48,38 @@ const 步骤列表 = [
     step_key: "first-request",
     sort_order: 5,
     title: "发送第一次请求",
-    summary: "在终端里用 curl 把问题发给 DeepSeek。下面的命令是占位示例，地址、模型名和 JSON 字段都还没有对照当前官方文档核对，不能当成官方参数使用。",
-    detail_md: "先把你的 API Key 放进当前终端的环境变量，再执行命令。请打开 DeepSeek 官方 API 文档，用文档里的接口地址、模型名和请求字段替换占位内容，然后在你自己的 Mac 上执行。调用可能产生费用。不要把真实密钥发到这个网站。",
-    code_text: `# 占位示例：不是已核对的官方命令。
-# 请用 DeepSeek 官方文档中的地址、模型名和请求字段替换后再执行。
+    summary: "在终端里用 curl 调用 DeepSeek 的对话接口。下面的命令来自官方首次调用示例，执行前要先设置环境变量 DEEPSEEK_API_KEY。",
+    detail_md: `这条命令抄自 DeepSeek 官方文档《Your First API Call》。核对日期是 2026-12-09，来源地址是 https://api-docs.deepseek.com/ 。
+
+在执行 curl 之前，先在同一个终端窗口设置环境变量。下面这一行是 macOS 终端的设置方法，不是接口参数：
 export DEEPSEEK_API_KEY="这里换成你自己的密钥"
-curl "https://请替换为官方文档中的接口地址" \\
+
+\${DEEPSEEK_API_KEY} 不是密钥本身，而是这个环境变量的名字。curl 执行时，终端会把它换成你刚才放进去的密钥。官方示例用的就是这种写法。不要把真实密钥写进命令文本、截图或这个网站。
+
+这次核对到的官方内容：
+- 接口地址：https://api.deepseek.com/chat/completions
+- 鉴权：请求头 Authorization，值为 Bearer 加上你的密钥
+- 模型名：deepseek-flash。同一页还列出 deepseek-v4-pro，首次调用示例使用 deepseek-flash
+- 请求 JSON 字段：model、messages、thinking、reasoning_effort、stream。示例里 thinking.type 是 enabled，reasoning_effort 是 high，stream 是 false
+
+调用可能产生费用，以你在 DeepSeek 平台上看到的规则为准。`,
+    code_text: `curl https://api.deepseek.com/chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer \${DEEPSEEK_API_KEY}" \\
-  -d '{"请替换":"为官方文档中的请求字段"}'`,
-    code_is_placeholder: 1,
+  -d '{
+        "model": "deepseek-flash",
+        "messages": [
+          {"role": "system", "content": "You are a helpful assistant."},
+          {"role": "user", "content": "Hello!"}
+        ],
+        "thinking": {"type": "enabled"},
+        "reasoning_effort": "high",
+        "stream": false
+      }'`,
+    code_is_placeholder: 0,
   },
   {
-    step_key: "read-response",
+        step_key: "read-response",
     sort_order: 6,
     title: "查看返回结果",
     summary: "命令结束后，终端里会留下一段响应。先看命令是否报错，再阅读实际打印出来的内容。",
@@ -73,7 +92,7 @@ curl "https://请替换为官方文档中的接口地址" \\
     sort_order: 7,
     title: "常见问题排查",
     summary: "请求没有成功时，先分清是找不到 curl、密钥没有带上，还是网络没有连上。",
-    detail_md: "可以按这个顺序看：终端是不是提示 command not found；环境变量名字和命令里用的名字是不是同一个；占位地址有没有换成官方文档里的地址；网络是否可用。命令一直没有结束时，可以按 Control + C 停掉。不要把完整密钥发给别人帮忙看。",
+    detail_md: "可以按这个顺序看：终端是不是提示 command not found；环境变量 DEEPSEEK_API_KEY 有没有在同一个窗口里设置；网络是否可用。命令一直没有结束时，可以按 Control + C 停掉。不要把完整密钥发给别人帮忙看。",
     code_text: "",
     code_is_placeholder: 0,
   },
@@ -105,8 +124,8 @@ const 常见问题列表 = [
     step_key: "first-request",
     sort_order: 3,
     title: "命令执行后没有任何输出，要先看什么？",
-    summary: "先确认占位地址有没有换成官方文档中的地址，以及命令是不是还在运行。",
-    detail_md: "占位示例里的地址如果没有替换，请求到不了 DeepSeek。先对照官方文档修改地址和请求字段。如果命令一直停着，可以按 Control + C 结束，再检查网络。",
+    summary: "先看命令是不是还在运行，以及终端有没有报错。",
+    detail_md: "如果命令一直停着，可以按 Control + C 结束，再检查网络。不要把完整密钥发给别人。官方首次调用示例的地址是 https://api.deepseek.com/chat/completions 。",
     code_text: "",
     code_is_placeholder: 0,
   },
@@ -150,18 +169,43 @@ async function 确保示例学员(数据库, 当前时间) {
   return 写入结果.lastID;
 }
 
-async function 确保备忘资料(数据库, 管理员编号, 当前时间) {
-  const 标题 = "DeepSeek macOS 首次调用编写备忘（未核对）";
-  const 已存在 = await 查询单条(
-    数据库,
-    "SELECT id FROM documents WHERE title = ?",
-    [标题],
-  );
+const 官方来源地址 = "https://api-docs.deepseek.com/";
+const 官方核对日期 = "2026-12-09";
+const 官方采集时间 = "2026-12-09T08:50:00.000Z";
+const 官方资料标题 = "DeepSeek 官方文档：Your First API Call";
+const 本地备忘标题 = "DeepSeek macOS 首次调用编写备忘（未核对）";
 
-  if (已存在) {
-    return 已存在.id;
-  }
+const 官方资料正文 = `# Your First API Call
 
+官方地址：${官方来源地址}
+核对日期：${官方核对日期}
+
+The DeepSeek API uses an API format compatible with OpenAI/Anthropic.
+
+base_url (OpenAI): https://api.deepseek.com
+model: deepseek-flash
+model: deepseek-v4-pro
+
+Use deepseek-flash as the model name. It is now served by DeepSeek-V4.1-Flash-1017, and the calling method remains unchanged. The legacy names deepseek-v4-flash and deepseek-v4-flash-vision-exp are still accepted, but the corresponding models have been retired.
+
+Before running these examples, set the DEEPSEEK_API_KEY environment variable in your terminal to your API key.
+
+curl https://api.deepseek.com/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer \${DEEPSEEK_API_KEY}" \\
+  -d '{
+        "model": "deepseek-flash",
+        "messages": [
+          {"role": "system", "content": "You are a helpful assistant."},
+          {"role": "user", "content": "Hello!"}
+        ],
+        "thinking": {"type": "enabled"},
+        "reasoning_effort": "high",
+        "stream": false
+      }'
+`;
+
+async function 确保官方首次调用资料(数据库, 管理员编号) {
   const 分类 = await 查询单条(
     数据库,
     "SELECT id FROM categories WHERE category_code = ?",
@@ -172,35 +216,153 @@ async function 确保备忘资料(数据库, 管理员编号, 当前时间) {
     return null;
   }
 
-  const 正文 = [
-    "这是管理员本地备忘，不是 DeepSeek 官方原文。",
-    "普通用户不能查看这份资料。",
-    "第一版教程里的接口地址、模型名和请求字段使用占位示例。",
-    "发布或改写“发送第一次请求”之前，需要对照 DeepSeek 官方文档逐项替换，并在步骤上填写核对时间。",
-    "教程主路径是 macOS 终端中的 curl，不是 Python。",
-  ].join("\n");
+  const 已存在 = await 查询单条(
+    数据库,
+    "SELECT id FROM documents WHERE title = ?",
+    [官方资料标题],
+  );
+  const 更新时间 = new Date().toISOString();
+
+  if (已存在) {
+    await 执行语句(
+      数据库,
+      `UPDATE documents
+       SET raw_text = ?, source_url = ?, source_status = 'active', verification_status = 'verified',
+           corpus_tier = 'verified', collected_at = ?, updated_at = ?
+       WHERE id = ?`,
+      [官方资料正文, 官方来源地址, 官方采集时间, 更新时间, 已存在.id],
+    );
+    return 已存在.id;
+  }
 
   const 写入结果 = await 执行语句(
     数据库,
     `INSERT INTO documents (
       title, file_name, file_type, file_path, category_id, upload_user_id, raw_text,
-      process_status, chunk_count, source_status, verification_status, corpus_tier,
-      created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'processed', 0, 'unreviewed', 'pending_manual', 'candidate', ?, ?)`,
+      process_status, chunk_count, source_url, source_status, verification_status, corpus_tier,
+      collected_at, created_at, updated_at
+    ) VALUES (?, ?, 'md', ?, ?, ?, ?, 'processed', 0, ?, 'active', 'verified', 'verified', ?, ?, ?)`,
     [
-      标题,
-      "deepseek-macos-note.md",
-      "md",
-      "seed/deepseek-macos-note.md",
+      官方资料标题,
+      "deepseek-your-first-api-call.md",
+      "official/deepseek-your-first-api-call.md",
       分类.id,
       管理员编号,
-      正文,
-      当前时间,
-      当前时间,
+      官方资料正文,
+      官方来源地址,
+      官方采集时间,
+      更新时间,
+      更新时间,
     ],
   );
 
   return 写入结果.lastID;
+}
+
+async function 移除本地备忘(数据库) {
+  const 备忘 = await 查询单条(
+    数据库,
+    "SELECT id FROM documents WHERE title = ?",
+    [本地备忘标题],
+  );
+
+  if (!备忘) {
+    return;
+  }
+
+  await 执行语句(
+    数据库,
+    "UPDATE tutorial_steps SET source_document_id = NULL WHERE source_document_id = ?",
+    [备忘.id],
+  );
+  await 执行语句(
+    数据库,
+    "UPDATE faqs SET source_document_id = NULL WHERE source_document_id = ?",
+    [备忘.id],
+  );
+  await 执行语句(
+    数据库,
+    "DELETE FROM knowledge_chunks WHERE document_id = ?",
+    [备忘.id],
+  );
+  await 执行语句(
+    数据库,
+    "DELETE FROM documents WHERE id = ?",
+    [备忘.id],
+  );
+}
+
+async function 同步核对后的首次请求(数据库, 教程编号, 资料编号, 操作人) {
+  const 步骤 = 步骤列表.find((项目) => 项目.step_key === "first-request");
+  const 问题 = 常见问题列表.find((项目) => 项目.faq_key === "no-output");
+  const 当前步骤 = await 查询单条(
+    数据库,
+    `SELECT id, code_text, source_document_id, source_url, verified_at
+     FROM tutorial_steps
+     WHERE tutorial_id = ? AND step_key = ?`,
+    [教程编号, "first-request"],
+  );
+
+  if (!当前步骤 || !步骤) {
+    return;
+  }
+
+  if (
+    当前步骤.code_text === 步骤.code_text
+    && 当前步骤.source_document_id === 资料编号
+    && 当前步骤.source_url === 官方来源地址
+    && 当前步骤.verified_at === 官方核对日期
+  ) {
+    return;
+  }
+
+  const 时间 = new Date().toISOString();
+
+  await 执行语句(
+    数据库,
+    `UPDATE tutorial_steps
+     SET summary = ?, detail_md = ?, code_text = ?, code_is_placeholder = 0,
+         source_document_id = ?, source_url = ?, verified_at = ?, updated_at = ?
+     WHERE id = ?`,
+    [
+      步骤.summary,
+      步骤.detail_md,
+      步骤.code_text,
+      资料编号,
+      官方来源地址,
+      官方核对日期,
+      时间,
+      当前步骤.id,
+    ],
+  );
+  await 执行语句(
+    数据库,
+    "UPDATE tutorials SET summary = ?, updated_at = ? WHERE id = ?",
+    [
+      "跟着步骤在 Mac 的终端里用 curl 发出第一次请求。首次请求命令已对照 DeepSeek 官方文档核对。",
+      时间,
+      教程编号,
+    ],
+  );
+
+  if (问题) {
+    await 执行语句(
+      数据库,
+      `UPDATE faqs
+       SET summary = ?, detail_md = ?, code_is_placeholder = 0, source_document_id = ?, verified_at = ?, updated_at = ?
+       WHERE faq_key = ?`,
+      [问题.summary, 问题.detail_md, 资料编号, 官方核对日期, 时间, 问题.faq_key],
+    );
+  }
+
+  await 执行语句(
+    数据库,
+    `INSERT INTO content_operation_logs (
+      operator_id, target_type, target_id, action, from_status, to_status, note, created_at
+    ) VALUES (?, 'step', ?, 'update', 'published', 'published', ?, ?)`,
+    [操作人, 当前步骤.id, "对照 https://api-docs.deepseek.com/ 更新首次请求命令", 时间],
+  );
+  await 同步教程检索索引(教程编号);
 }
 
 async function 写入种子日志(数据库, 操作人, 目标类型, 目标编号, 当前时间) {
@@ -214,8 +376,8 @@ async function 写入种子日志(数据库, 操作人, 目标类型, 目标编�
 }
 
 /**
- * 写入一篇已发布的 DeepSeek macOS 入门教程和几条常见问题。
- * 接口参数使用明确标注的占位示例，不把未核对的字段写成官方参数。
+ * 写入一篇已发布的 DeepSeek macOS 入门教程。
+ * 已有教程时也会把「发送第一次请求」更新成已核对的官方命令，并改挂官方原文。
  */
 async function 初始化入门内容种子(数据库) {
   const 当前时间 = new Date().toISOString();
@@ -230,6 +392,8 @@ async function 初始化入门内容种子(数据库) {
   }
 
   await 确保示例学员(数据库, 当前时间);
+  const 资料编号 = await 确保官方首次调用资料(数据库, 管理员.id);
+  await 移除本地备忘(数据库);
 
   const 已有教程 = await 查询单条(
     数据库,
@@ -238,10 +402,9 @@ async function 初始化入门内容种子(数据库) {
   );
 
   if (已有教程) {
+    await 同步核对后的首次请求(数据库, 已有教程.id, 资料编号, 管理员.id);
     return;
   }
-
-  const 资料编号 = await 确保备忘资料(数据库, 管理员.id, 当前时间);
   const 教程写入 = await 执行语句(
     数据库,
     `INSERT INTO tutorials (
@@ -251,7 +414,7 @@ async function 初始化入门内容种子(数据库) {
     [
       教程键,
       "在 macOS 上完成 DeepSeek API 的第一次调用",
-      "跟着步骤在 Mac 的终端里用 curl 发出第一次请求。还没对照官方文档核对的命令，会标成占位示例。",
+      "跟着步骤在 Mac 的终端里用 curl 发出第一次请求。首次请求命令已对照 DeepSeek 官方文档核对。",
       管理员.id,
       管理员.id,
       当前时间,
@@ -277,8 +440,8 @@ async function 初始化入门内容种子(数据库) {
         步骤.summary,
         步骤.detail_md,
         步骤.code_text,
-        步骤.code_is_placeholder,
-        资料编号,
+        步骤.        code_is_placeholder,
+        步骤.step_key === "first-request" ? 资料编号 : null,
         当前时间,
         当前时间,
       ],
@@ -305,8 +468,8 @@ async function 初始化入门内容种子(数据库) {
         问题.summary,
         问题.detail_md,
         问题.code_text,
-        问题.code_is_placeholder,
-        资料编号,
+        问题.        code_is_placeholder,
+        问题.faq_key === "no-output" ? 资料编号 : null,
         管理员.id,
         管理员.id,
         当前时间,
@@ -319,6 +482,7 @@ async function 初始化入门内容种子(数据库) {
   }
 
   await 写入种子日志(数据库, 管理员.id, "tutorial", 教程编号, 当前时间);
+  await 同步核对后的首次请求(数据库, 教程编号, 资料编号, 管理员.id);
   await 同步教程检索索引(教程编号);
 }
 

@@ -86,7 +86,7 @@ async function 执行登录() {
       <div class="crud-panel overflow-hidden px-8 py-8 sm:px-10">
         <div class="mb-8 text-center">
           <p class="text-sm font-medium tracking-[0.18em] text-[#6b86aa]">
-            AI KNOWLEDGE BASE
+            AI 知识库
           </p>
           <h1 class="mt-3 text-[2rem] font-semibold text-[#1f3b63]">
             登录系统
@@ -137,7 +137,7 @@ async function 执行登录() {
 
         <div class="mt-6 flex items-center justify-center text-sm text-[#6f88aa]">
           <span>还没有账号？</span>
-          <RouterLink to="/register" class="ml-2 font-semibold text-[#3b82f6]">
+          <RouterLink to="/register" class="ml-2 font-semibold text-[#1e4e86]">
             去注册一个
           </RouterLink>
         </div>

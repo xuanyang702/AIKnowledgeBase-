@@ -1,4 +1,4 @@
-const { 执行语句, 查询单条 } = require("./sqlite");
+const { 执行语句, 查询单条, 查询多条 } = require("./sqlite");
 
 /**
  * 创建教程、步骤、常见问题、进度和操作记录表。
@@ -38,6 +38,7 @@ async function 初始化学习内容表(数据库) {
       code_text TEXT NOT NULL DEFAULT '',
       code_is_placeholder INTEGER NOT NULL DEFAULT 0,
       source_document_id INTEGER NULL,
+      source_url TEXT NULL,
       verified_at TEXT NULL,
       status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'withdrawn')),
       created_at TEXT NOT NULL,
@@ -156,7 +157,17 @@ async function 初始化学习内容表(数据库) {
     "CREATE INDEX IF NOT EXISTS idx_learning_progress_user ON learning_progress(user_id, tutorial_id)",
   );
 
+  await 确保步骤来源地址(数据库);
   await 初始化学习全文索引(数据库);
+}
+
+async function 确保步骤来源地址(数据库) {
+  const 字段列表 = await 查询多条(数据库, "PRAGMA table_info(tutorial_steps)");
+  const 已有来源地址 = 字段列表.some((字段) => 字段.name === "source_url");
+
+  if (!已有来源地址) {
+    await 执行语句(数据库, "ALTER TABLE tutorial_steps ADD COLUMN source_url TEXT NULL");
+  }
 }
 
 /**

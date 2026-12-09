@@ -244,6 +244,12 @@ onBeforeUnmount(释放图片地址);
         <p class="learn-verify">
           核对时间：{{ 当前步骤.verified_at || "尚未核对" }}
         </p>
+        <p v-if="当前步骤.source_url" class="learn-verify">
+          官方来源：
+          <a :href="当前步骤.source_url" target="_blank" rel="noopener noreferrer">
+            {{ 当前步骤.source_url }}
+          </a>
+        </p>
 
         <el-button
           text
@@ -339,6 +345,11 @@ onBeforeUnmount(释放图片地址);
 .learn-verify {
   color: #6b82a3;
   font-size: 13px;
+}
+
+.learn-verify a {
+  color: #1e4e86;
+  word-break: break-all;
 }
 
 .learn-step-link {

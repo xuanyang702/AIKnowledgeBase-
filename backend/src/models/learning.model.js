@@ -1285,6 +1285,7 @@ async function 查询已发布教程详情(教程键, 用户编号) {
       code_text: 步骤.code_text,
       code_is_placeholder: 步骤.code_is_placeholder === 1,
       verified_at: 步骤.verified_at,
+      source_url: 步骤.source_url || null,
       progress_status: 进度.状态表.get(步骤.step_key) || "not_started",
       assets: 图片列表
         .filter((图片) => 图片.step_id === 步骤.id)
