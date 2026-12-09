@@ -7,6 +7,7 @@ import {
   记住学习位置,
   更新学习进度,
   读取学习图片,
+  获取模拟首次返回,
 } from "../services/learn.service";
 import { 渲染Markdown } from "../utils/markdown-renderer";
 
@@ -16,6 +17,7 @@ const 加载中 = ref(false);
 const 教程 = ref(null);
 const 详细已展开 = ref(false);
 const 图片地址 = ref({});
+const 模拟返回 = ref(null);
 
 const 进度文案 = {
   not_started: "未开始",
@@ -220,8 +222,32 @@ watch(
   { immediate: true },
 );
 
+const 模拟返回文本 = computed(() => {
+  if (!模拟返回.value?.响应) {
+    return "";
+  }
+
+  return JSON.stringify(模拟返回.value.响应, null, 2);
+});
+
+async function 加载模拟返回(步骤) {
+  模拟返回.value = null;
+
+  if (步骤?.step_key !== "read-response") {
+    return;
+  }
+
+  try {
+    const 结果 = await 获取模拟首次返回();
+    模拟返回.value = 结果.data;
+  } catch (error) {
+    模拟返回.value = null;
+  }
+}
+
 watch(当前步骤, (步骤) => {
   加载图片(步骤);
+  加载模拟返回(步骤);
 });
 
 onBeforeUnmount(释放图片地址);
@@ -309,6 +335,27 @@ onBeforeUnmount(释放图片地址);
             description="地址、模型名和请求字段需要对照 DeepSeek 官方文档替换后再在你的 Mac 上执行。"
           />
           <pre class="learn-code" data-testid="code-block">{{ 当前步骤.code_text }}</pre>
+        </section>
+
+        <section
+          v-if="当前步骤.step_key === 'read-response'"
+          class="mock-response"
+          data-testid="mock-response"
+        >
+          <el-alert
+            type="warning"
+            :closable="false"
+            show-icon
+            title="模拟数据 / 示例返回，不是真实调用结果"
+            description="字段结构照抄 DeepSeek 官方 Chat Completions 的非流式示例。本站没有用真实密钥验证过。你自己的终端里打印出来的内容，以当次实际结果为准。"
+          />
+          <p v-if="模拟返回?.说明" class="mock-note">{{ 模拟返回.说明 }}</p>
+          <p v-if="模拟返回?.来源" class="learn-verify">
+            结构来源：
+            <a :href="模拟返回.来源" target="_blank" rel="noopener noreferrer">{{ 模拟返回.来源 }}</a>
+            <span v-if="模拟返回.核对日期">（核对日期 {{ 模拟返回.核对日期 }}）</span>
+          </p>
+          <pre v-if="模拟返回文本" class="learn-code" data-testid="mock-response-json">{{ 模拟返回文本 }}</pre>
         </section>
 
         <div v-if="当前步骤.assets?.length" class="learn-images">
@@ -492,6 +539,18 @@ onBeforeUnmount(释放图片地址);
   font-size: 13px;
   line-height: 1.7;
   white-space: pre-wrap;
+}
+
+.mock-response {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.mock-note {
+  margin: 0;
+  color: #5d7190;
+  line-height: 1.7;
 }
 
 .learn-images {

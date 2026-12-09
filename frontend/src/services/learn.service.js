@@ -26,6 +26,10 @@ function 搜索已发布内容(keyword) {
   return http.post("/learn/search", { keyword });
 }
 
+function 获取模拟首次返回() {
+  return http.get("/learn/mock/deepseek-first-response");
+}
+
 async function 读取学习图片(assetId) {
   const token = 读取本地存储(令牌键名, "");
   const 响应 = await axios.get(`${基础请求地址}/learn/assets/${assetId}`, {
@@ -42,5 +46,6 @@ export {
   记住学习位置,
   更新学习进度,
   搜索已发布内容,
+  获取模拟首次返回,
   读取学习图片,
 };

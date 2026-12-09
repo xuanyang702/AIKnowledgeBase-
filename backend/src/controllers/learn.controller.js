@@ -1,4 +1,5 @@
 const 学习模型 = require("../models/learning.model");
+const { 模拟首次调用返回 } = require("../data/deepseek-first-call-mock");
 
 function 返回成功(res, data, message = "操作成功", statusCode = 200) {
   res.status(statusCode).json({
@@ -78,6 +79,10 @@ async function 搜索已发布内容(req, res) {
   }
 }
 
+function 获取模拟首次返回(req, res) {
+  返回成功(res, 模拟首次调用返回, "这是模拟数据，不是真实调用结果");
+}
+
 async function 获取已发布图片(req, res) {
   try {
     const 图片 = await 学习模型.按图片编号查询(Number(req.params.id));
@@ -101,5 +106,6 @@ module.exports = {
   记住学习位置,
   更新学习进度,
   搜索已发布内容,
+  获取模拟首次返回,
   获取已发布图片,
 };
