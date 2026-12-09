@@ -366,7 +366,15 @@ test("学员只能看到已发布教程和步骤，进度按步骤编号保存�
     assert.equal(跳过.body.data.progress.completed_count, 1);
     assert.equal(跳过.body.data.progress.skipped_count, 1);
     assert.equal(跳过.body.data.progress.total_count, 3);
-    assert.equal(跳过.body.data.progress.percent, 67);
+    // 已跳过不增加比例：1 个已完成 ÷ 3 个已发布步骤，四舍五入为 33。
+    assert.equal(跳过.body.data.progress.percent, 33);
+
+    const 进度列表 = await 发送请求(server, {
+      method: "GET",
+      pathName: "/api/learn/tutorials",
+      token: 学员甲.token,
+    });
+    assert.equal(进度列表.body.data[0].progress.percent, 33);
 
     const 学员乙详情 = await 发送请求(server, {
       method: "GET",
@@ -394,6 +402,8 @@ test("学员只能看到已发布教程和步骤，进度按步骤编号保存�
     assert.equal(撤回后.body.data.progress.total_count, 2);
     assert.equal(撤回后.body.data.progress.skipped_count, 0);
     assert.equal(撤回后.body.data.progress.completed_count, 1);
+    // 已撤回步骤不进分母：1 个已完成 ÷ 2 个仍发布的步骤，比例为 50。
+    assert.equal(撤回后.body.data.progress.percent, 50);
     assert.equal(撤回后.body.data.progress.continue_step_key, "step-c");
 
     await 发送请求(server, {

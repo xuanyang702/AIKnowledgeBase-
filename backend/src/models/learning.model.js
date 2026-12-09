@@ -1169,12 +1169,14 @@ async function 汇总学习进度(数据库, 用户编号, 教程编号, 全部�
 
   const 总数 = 已发布步骤.length;
   const 继续步骤 = 解析继续步骤(全部步骤, 位置?.last_step_key || null);
+  // 完成比例 = 已完成的已发布步骤数 ÷ 当前已发布步骤数。已跳过不计入分子；分母为 0 时比例为 0。
+  const 完成比例 = 总数 === 0 ? 0 : Math.round((已完成 / 总数) * 100);
 
   return {
     completed_count: 已完成,
     skipped_count: 已跳过,
     total_count: 总数,
-    percent: 总数 === 0 ? 0 : Math.round(((已完成 + 已跳过) / 总数) * 100),
+    percent: 完成比例,
     last_step_key: 位置?.last_step_key || null,
     continue_step_key: 继续步骤?.step_key || null,
     continue_title: 继续步骤?.title || null,
