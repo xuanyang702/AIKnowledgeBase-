@@ -3,6 +3,8 @@ const cors = require("cors");
 const bodyParser = require("body-parser");
 const dotenv = require("dotenv");
 const { errorHandler } = require("./middlewares/errorHandler");
+const { 拒绝直接下载敏感文件 } = require("./middlewares/sensitive-path.middleware");
+const { 校验服务启动密钥 } = require("./utils/jwt-secret");
 const { 初始化数据库 } = require("./db/init");
 const userRoutes = require("./routes/user.routes");
 const categoryRoutes = require("./routes/category.routes");
@@ -34,6 +36,9 @@ function 读取允许的跨域来源() {
 }
 
 const 允许的跨域来源 = 读取允许的跨域来源();
+
+// 先拦住上传目录、数据库文件和 .env，避免以后误加静态目录时被直接下载。
+app.use(拒绝直接下载敏感文件);
 
 // 浏览器来源可配置。未配置时仍允许本地开发页，不把部署域名写死。
 app.use(cors({
@@ -100,6 +105,14 @@ app.use((req, res, next) => {
 app.use(errorHandler);
 
 if (require.main === module) {
+  try {
+    // 测试进程会直接引用 app，不经过这里，因此可以继续使用各自的短密钥。
+    校验服务启动密钥();
+  } catch (错误) {
+    console.error(错误.message);
+    process.exit(1);
+  }
+
   初始化数据库()
     .then(async () => {
       if (process.env.AI_KB_ENABLE_VECTOR_SEARCH === "true") {

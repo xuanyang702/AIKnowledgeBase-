@@ -8,6 +8,7 @@
     "dev": "node src/index.js",
     "test": "node --test",
     "db:init": "node src/db/init.js",
+    "backup:data": "node scripts/backup-data.js",
     "import:platform-guides": "node scripts/import-platform-guides.js",
     "import:official-docs": "node scripts/import-official-docs.js",
     "import:collected-docs": "node scripts/import-collected-docs.js",

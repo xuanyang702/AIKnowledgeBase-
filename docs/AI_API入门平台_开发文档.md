@@ -1266,11 +1266,11 @@ PR #1 合并后，种子数据中的教程《在 macOS 上完成 DeepSeek API �
 ### 16.3 上线前安全检查【建议】
 
 - [x] 处理初始化时重置密码的问题（`backend/src/db/init.js`）：只有首次创建 `admin` 时写入 `admin123`。部署到网站前仍应把这把默认密码改掉。
-- [ ] `JWT_SECRET` 使用足够长的随机值（`backend/.env.example`）。
+- [ ] `JWT_SECRET` 使用足够长的随机值。`backend/.env.example` 仍是占位符 `replace-with-a-long-local-secret`，真实密钥不能写入仓库。2026-12-09 起，`node src/index.js` 在监听端口前会拒绝空密钥、短于 32 位的密钥、字符种类过少的密钥和已知占位符（`backend/src/utils/jwt-secret.js`）。自动化测试仍使用各自的短密钥，不经过这条启动检查。部署环境仍需自行设置随机值，所以本项不勾选。
 - [x] 限制跨域来源：`CORS_ORIGINS` 可配置，本地 `http://127.0.0.1:5173` 和 `http://localhost:5173` 始终允许，不把部署域名写死。
-- [ ] 确认上传目录和数据库文件不能通过网址直接下载。
-- [ ] 普通用户无法访问原始资料接口（第 15 章越权测试）。
-- [ ] 定期备份 SQLite 数据库和教程图片目录。
+- [x] 确认本服务不会把上传目录和数据库文件通过网址直接下载。`backend/src/index.js` 没有使用 `express.static`。入口会拒绝 `/uploads/`、`/data/`、数据库文件名和 `.env` 这类路径，回归测试确认响应里没有文件内容。教程图片仍只从 `/api/learn/assets/:id` 和 `/api/admin/assets/:id` 按编号读取，并限制在 `uploads/tutorial-assets` 内。若前面另有 Web 服务器，网站根目录不能指到仓库或 `backend/`；这一条要在部署时配置，本仓库没有替线上服务器改过配置。
+- [x] 普通用户无法访问原始资料接口。文档、片段和检索路由仅 `admin`，并会从数据库重读角色。2026-12-09 在 PR #3、PR #4 合入后的代码上运行后端测试，其中包括“普通用户和维护员不能读取原始资料，禁用或改角色会立即生效”。这是自动化测试结果，不是公网复测。
+- [ ] 定期备份 SQLite 数据库和教程图片目录。2026-12-09 增加 `backend` 的 `npm run backup:data`（`backend/scripts/backup-data.js`）：用 `VACUUM INTO` 复制数据库，并复制 `uploads/tutorial-assets`，默认写到 `backend/backups/`（已忽略，不提交）。没有部署，也没有配置定时任务，所以“定期”仍未完成，本项不勾选。
 
 ### 16.4 向量检索在部署环境的影响【代码现状】
 
