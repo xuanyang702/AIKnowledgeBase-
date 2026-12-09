@@ -36,7 +36,9 @@ const 当前问题编号 = ref(null);
 const 资料列表 = ref([]);
 const 预览可见 = ref(false);
 const 图片说明 = ref("");
+const 问题图片说明 = ref("");
 const 图片地址 = ref({});
+let 图片加载序号 = 0;
 
 const 状态文案 = {
   draft: "草稿",
@@ -99,6 +101,9 @@ const 教程可编辑 = computed(() => 教程.value?.status === "draft");
 const 当前步骤图片 = computed(() => {
   return (详情.value?.assets || []).filter((图片) => 图片.step_id === 当前步骤编号.value);
 });
+const 当前问题图片 = computed(() => {
+  return (详情.value?.assets || []).filter((图片) => 图片.faq_id === 当前问题编号.value && !图片.step_id);
+});
 const 核验文案 = {
   verified: "已核对",
   pending_manual: "待人工核对",
@@ -145,11 +150,24 @@ function 填入问题(问题) {
   问题表单.step_id = 问题.step_id || null;
 }
 
-async function 加载步骤图片() {
-  释放图片();
+async function 加载当前图片() {
+  const 序号 = 图片加载序号 + 1;
+  图片加载序号 = 序号;
+  const 待加载 = [];
+  const 已见 = new Set();
+
+  for (const 图片 of [...当前步骤图片.value, ...当前问题图片.value]) {
+    if (已见.has(图片.id)) {
+      continue;
+    }
+
+    已见.add(图片.id);
+    待加载.push(图片);
+  }
+
   const 地址表 = {};
 
-  for (const 图片 of 当前步骤图片.value) {
+  for (const 图片 of 待加载) {
     try {
       地址表[图片.id] = await 读取管理图片(图片.id);
     } catch (error) {
@@ -157,6 +175,16 @@ async function 加载步骤图片() {
     }
   }
 
+  if (序号 !== 图片加载序号) {
+    Object.values(地址表).forEach((地址) => {
+      if (地址) {
+        URL.revokeObjectURL(地址);
+      }
+    });
+    return;
+  }
+
+  释放图片();
   图片地址.value = 地址表;
 }
 
@@ -193,7 +221,7 @@ async function 读取详情(保留步骤编号) {
     填入步骤(步骤.find((项) => 项.id === 当前步骤编号.value));
     填入问题(问题.find((项) => 项.id === 当前问题编号.value));
     await 读取资料();
-    await 加载步骤图片();
+    await 加载当前图片();
   } finally {
     加载中.value = false;
   }
@@ -388,6 +416,25 @@ async function 上传图片(事件) {
   await 读取详情(当前步骤编号.value);
 }
 
+async function 上传问题图片(事件) {
+  const 文件 = 事件.target.files?.[0];
+  事件.target.value = "";
+
+  if (!文件 || !当前问题编号.value) {
+    return;
+  }
+
+  const 表单 = new FormData();
+  表单.append("file", 文件);
+  表单.append("faq_id", String(当前问题编号.value));
+  表单.append("tutorial_id", String(教程.value.id));
+  表单.append("alt_text", 问题图片说明.value.trim());
+  await 上传教程图片(表单);
+  问题图片说明.value = "";
+  ElMessage.success("图片已上传");
+  await 读取详情(当前步骤编号.value);
+}
+
 async function 移除图片(图片编号) {
   await 删除教程图片(图片编号);
   await 读取详情(当前步骤编号.value);
@@ -395,11 +442,12 @@ async function 移除图片(图片编号) {
 
 watch(当前步骤编号, () => {
   填入步骤(当前步骤.value);
-  加载步骤图片();
+  加载当前图片();
 });
 
 watch(当前问题编号, () => {
   填入问题(当前问题.value);
+  加载当前图片();
 });
 
 watch(
@@ -554,6 +602,13 @@ onBeforeUnmount(释放图片);
               </el-tag>
               <el-button @click="新增问题">新建问题</el-button>
             </div>
+            <el-alert
+              v-if="当前问题 && !问题可编辑"
+              :title="编辑限制说明(当前问题.status)"
+              type="info"
+              :closable="false"
+              show-icon
+            />
             <el-form v-if="当前问题" label-position="top" :disabled="!问题可编辑">
               <el-form-item label="标题">
                 <el-input v-model="问题表单.title" maxlength="120" />
@@ -585,6 +640,34 @@ onBeforeUnmount(释放图片);
               </el-form-item>
               <el-form-item label="核对时间">
                 <el-date-picker v-model="问题表单.verified_at" type="date" value-format="YYYY-MM-DD" placeholder="尚未核对可留空" />
+              </el-form-item>
+              <el-form-item label="图片">
+                <p class="image-hint">上传前请遮挡截图中的 API Key 等敏感信息。</p>
+                <div class="image-row">
+                  <el-input
+                    v-model="问题图片说明"
+                    maxlength="80"
+                    placeholder="图片说明，上传前请遮挡密钥"
+                    :disabled="!问题可编辑"
+                  />
+                  <label class="upload-label" :class="{ 'is-disabled': !问题可编辑 }">
+                    选择图片
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      :disabled="!问题可编辑"
+                      data-testid="faq-image-input"
+                      @change="上传问题图片"
+                    >
+                  </label>
+                </div>
+                <div class="image-list" data-testid="faq-image-list">
+                  <figure v-for="图片 in 当前问题图片" :key="图片.id">
+                    <img v-if="图片地址[图片.id]" :src="图片地址[图片.id]" :alt="图片.alt_text || '常见问题图片'">
+                    <figcaption>{{ 图片.alt_text || "未填写说明" }}</figcaption>
+                    <el-button text type="danger" :disabled="!问题可编辑" @click="移除图片(图片.id)">删除</el-button>
+                  </figure>
+                </div>
               </el-form-item>
             </el-form>
             <div v-if="当前问题" class="editor-actions">
@@ -774,6 +857,17 @@ onBeforeUnmount(释放图片);
   inset: 0;
   opacity: 0;
   cursor: pointer;
+}
+
+.upload-label.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.image-hint {
+  margin: 0 0 8px;
+  color: #5d7190;
+  line-height: 1.7;
 }
 
 .image-list {

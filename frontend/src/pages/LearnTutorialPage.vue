@@ -51,16 +51,39 @@ function 释放图片地址() {
   图片地址.value = {};
 }
 
+function 收集当前图片(步骤) {
+  const 列表 = [...(步骤?.assets || [])];
+  const 步骤编号 = 步骤?.step_key;
+
+  for (const 问题 of 教程.value?.faqs || []) {
+    if (问题.step_key && 问题.step_key !== 步骤编号) {
+      continue;
+    }
+
+    列表.push(...(问题.assets || []));
+  }
+
+  return 列表;
+}
+
 async function 加载图片(步骤) {
   释放图片地址();
+  const 图片列表 = 收集当前图片(步骤);
 
-  if (!步骤?.assets?.length) {
+  if (!图片列表.length) {
     return;
   }
 
   const 地址表 = {};
+  const 已见 = new Set();
 
-  for (const 图片 of 步骤.assets) {
+  for (const 图片 of 图片列表) {
+    if (已见.has(图片.id)) {
+      continue;
+    }
+
+    已见.add(图片.id);
+
     try {
       地址表[图片.id] = await 读取学习图片(图片.id);
     } catch (error) {
@@ -291,6 +314,12 @@ onBeforeUnmount(释放图片地址);
           <article v-for="问题 in 相关问题" :key="问题.faq_key">
             <strong>{{ 问题.title }}</strong>
             <p>{{ 问题.summary }}</p>
+            <div v-if="问题.assets?.length" class="learn-images" data-testid="faq-images">
+              <figure v-for="图片 in 问题.assets" :key="图片.id">
+                <img v-if="图片地址[图片.id]" :src="图片地址[图片.id]" :alt="图片.alt_text || '常见问题图片'">
+                <figcaption>{{ 图片.alt_text || "常见问题图片" }}</figcaption>
+              </figure>
+            </div>
           </article>
         </section>
 
