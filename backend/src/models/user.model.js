@@ -167,6 +167,34 @@ async function updateUser(userId, updateData) {
  * 异常：
  * - 当删除角色关联或用户记录失败时抛出错误
  */
+async function 用户仍被引用(userId) {
+  const 数据库 = await 获取数据库实例();
+  const 引用检查 = [
+    ["SELECT id FROM documents WHERE upload_user_id = ? LIMIT 1", userId],
+    ["SELECT id FROM search_logs WHERE user_id = ? LIMIT 1", userId],
+    ["SELECT id FROM tutorials WHERE created_by = ? OR updated_by = ? LIMIT 1", userId, userId],
+    ["SELECT id FROM faqs WHERE created_by = ? OR updated_by = ? LIMIT 1", userId, userId],
+    ["SELECT id FROM tutorial_assets WHERE uploaded_by = ? LIMIT 1", userId],
+    ["SELECT id FROM content_operation_logs WHERE operator_id = ? LIMIT 1", userId],
+  ];
+
+  for (const [语句, ...参数] of 引用检查) {
+    try {
+      const 命中 = await 查询单条(数据库, 语句, 参数);
+      if (命中) {
+        return true;
+      }
+    } catch (error) {
+      // 学习相关表在旧库或局部测试库里可能还不存在，忽略缺表错误。
+      if (!String(error.message || "").includes("no such table")) {
+        throw error;
+      }
+    }
+  }
+
+  return false;
+}
+
 async function deleteUser(userId) {
   const 数据库 = await 获取数据库实例();
 
@@ -267,6 +295,7 @@ module.exports = {
   getUserByUsername,
   updateUser,
   deleteUser,
+  用户仍被引用,
   listUsers,
   getUserRole,
 };

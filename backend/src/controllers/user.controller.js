@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const 用户模型 = require("../models/user.model");
 const { 生成访问令牌 } = require("../middlewares/auth.middleware");
+const { 校验新密码 } = require("../utils/password-policy");
 const {
   获取数据库实例,
   执行语句,
@@ -88,6 +89,23 @@ async function 写入用户角色(userId, roleKeys = []) {
   });
 }
 
+async function 统计其他启用管理员(排除用户编号) {
+  const 数据库 = await 获取数据库实例();
+  const 结果 = await 查询单条(
+    数据库,
+    `SELECT COUNT(*) AS total
+     FROM users
+     INNER JOIN user_roles ON user_roles.user_id = users.id
+     INNER JOIN roles ON roles.id = user_roles.role_id
+     WHERE roles.role_key = 'admin'
+       AND users.status = 'active'
+       AND users.id != ?`,
+    [排除用户编号],
+  );
+
+  return Number(结果?.total || 0);
+}
+
 async function 组装用户输出(user) {
   const 角色列表 = await 获取用户角色列表(user.id);
 
@@ -119,6 +137,12 @@ async function registerUser(req, res) {
 
     if (!username || !password || !display_name) {
       返回失败(res, "用户名、密码和显示名称不能为空");
+      return;
+    }
+
+    const 密码错误 = 校验新密码(password);
+    if (密码错误) {
+      返回失败(res, 密码错误);
       return;
     }
 
@@ -169,6 +193,12 @@ async function adminCreateUser(req, res) {
 
     if (!username || !password || !display_name) {
       返回失败(res, "用户名、密码和显示名称不能为空");
+      return;
+    }
+
+    const 密码错误 = 校验新密码(password);
+    if (密码错误) {
+      返回失败(res, 密码错误);
       return;
     }
 
@@ -287,6 +317,49 @@ async function getCurrentUser(req, res) {
 }
 
 /**
+ * 已登录用户修改自己的密码。
+ * 必须先核对当前密码，新密码遵守最小长度。
+ */
+async function changeOwnPassword(req, res) {
+  try {
+    const { current_password: 当前密码, new_password: 新密码 } = req.body || {};
+
+    if (!当前密码 || !新密码) {
+      返回失败(res, "当前密码和新密码不能为空");
+      return;
+    }
+
+    const 密码错误 = 校验新密码(新密码);
+    if (密码错误) {
+      返回失败(res, 密码错误);
+      return;
+    }
+
+    if (当前密码 === 新密码) {
+      返回失败(res, "新密码不能与当前密码相同");
+      return;
+    }
+
+    const 用户信息 = await 用户模型.getUserById(req.user.id);
+    if (!用户信息) {
+      返回失败(res, "当前用户不存在", 404);
+      return;
+    }
+
+    const 当前密码正确 = await bcrypt.compare(当前密码, 用户信息.password_hash);
+    if (!当前密码正确) {
+      返回失败(res, "当前密码不正确", 400);
+      return;
+    }
+
+    await 用户模型.updateUser(用户信息.id, { password: 新密码 });
+    返回成功(res, null, "密码已修改");
+  } catch (error) {
+    返回失败(res, error.message || "修改密码失败", 500);
+  }
+}
+
+/**
  * 分页查询用户列表，仅管理员可访问。
  * 参数：
  * - req.query.page：页码
@@ -345,6 +418,32 @@ async function updateUser(req, res) {
       return;
     }
 
+    const 当前角色 = (await 获取用户角色列表(userId)).map((角色) => 角色.role_key);
+    const 目标是管理员 = 当前角色.includes("admin");
+    const 操作自己 = Number(req.user.id) === userId;
+    const 将要禁用 = status === "disabled" && 已存在用户.status !== "disabled";
+    const 将要降级 = Array.isArray(role_keys) && 目标是管理员 && !role_keys.includes("admin");
+
+    if (操作自己 && 将要禁用) {
+      返回失败(res, "不能禁用自己的账号");
+      return;
+    }
+
+    if (操作自己 && 将要降级) {
+      返回失败(res, "不能取消自己的管理员角色");
+      return;
+    }
+
+    if (目标是管理员 && 已存在用户.status === "active" && (将要禁用 || 将要降级)) {
+      const 其他启用管理员 = await 统计其他启用管理员(userId);
+      if (其他启用管理员 === 0) {
+        返回失败(res, 将要禁用
+          ? "不能禁用最后一个启用的管理员"
+          : "不能取消最后一个启用管理员的管理员角色");
+        return;
+      }
+    }
+
     const 更新字段 = {};
     if (display_name !== undefined) {
       更新字段.display_name = display_name;
@@ -386,6 +485,38 @@ async function updateUser(req, res) {
 async function deleteUser(req, res) {
   try {
     const userId = Number(req.params.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      返回失败(res, "用户编号不正确");
+      return;
+    }
+
+    if (Number(req.user.id) === userId) {
+      返回失败(res, "不能删除自己的账号");
+      return;
+    }
+
+    const 已存在用户 = await 用户模型.getUserById(userId);
+    if (!已存在用户) {
+      返回失败(res, "用户不存在", 404);
+      return;
+    }
+
+    const 当前角色 = (await 获取用户角色列表(userId)).map((角色) => 角色.role_key);
+    if (当前角色.includes("admin") && 已存在用户.status === "active") {
+      const 其他启用管理员 = await 统计其他启用管理员(userId);
+      if (其他启用管理员 === 0) {
+        返回失败(res, "不能删除最后一个启用的管理员");
+        return;
+      }
+    }
+
+    const 仍被引用 = await 用户模型.用户仍被引用(userId);
+    if (仍被引用) {
+      返回失败(res, "该用户仍被内容或操作记录引用，不能删除。建议改为禁用。", 409);
+      return;
+    }
+
     const 删除结果 = await 用户模型.deleteUser(userId);
 
     if (!删除结果) {
@@ -395,6 +526,11 @@ async function deleteUser(req, res) {
 
     返回成功(res, null, "删除用户成功");
   } catch (error) {
+    if (String(error.message || "").includes("FOREIGN KEY") || error.code === "SQLITE_CONSTRAINT") {
+      返回失败(res, "该用户仍被内容或操作记录引用，不能删除。建议改为禁用。", 409);
+      return;
+    }
+
     返回失败(res, error.message || "删除用户失败", 500);
   }
 }
@@ -404,6 +540,7 @@ module.exports = {
   adminCreateUser,
   loginUser,
   getCurrentUser,
+  changeOwnPassword,
   listUsers,
   updateUser,
   deleteUser,

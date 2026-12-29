@@ -73,7 +73,7 @@ test("用户注册后应默认赋予 consumer 角色", async () => {
       pathName: "/api/users/register",
       body: {
         username: "consumer01",
-        password: "123456",
+        password: "12345678",
         display_name: "普通用户一号",
       },
     });
@@ -96,7 +96,7 @@ test("用户登录成功后应返回 JWT 和用户信息", async () => {
       pathName: "/api/users/register",
       body: {
         username: "login01",
-        password: "123456",
+        password: "12345678",
         display_name: "登录用户",
       },
     });
@@ -106,7 +106,7 @@ test("用户登录成功后应返回 JWT 和用户信息", async () => {
       pathName: "/api/users/login",
       body: {
         username: "login01",
-        password: "123456",
+        password: "12345678",
       },
     });
 
@@ -129,7 +129,7 @@ test("获取当前登录用户信息接口应返回当前用户数据", async ()
       pathName: "/api/users/register",
       body: {
         username: "me01",
-        password: "123456",
+        password: "12345678",
         display_name: "当前用户",
       },
     });
@@ -138,7 +138,7 @@ test("获取当前登录用户信息接口应返回当前用户数据", async ()
       pathName: "/api/users/login",
       body: {
         username: "me01",
-        password: "123456",
+        password: "12345678",
       },
     });
 
@@ -166,7 +166,7 @@ test("管理员应可分页查询用户列表并更新、删除用户", async ()
       pathName: "/api/users/register",
       body: {
         username: "admin01",
-        password: "123456",
+        password: "12345678",
         display_name: "管理员一号",
       },
     });
@@ -175,7 +175,7 @@ test("管理员应可分页查询用户列表并更新、删除用户", async ()
       pathName: "/api/users/register",
       body: {
         username: "consumer02",
-        password: "123456",
+        password: "12345678",
         display_name: "普通用户二号",
       },
     });
@@ -217,7 +217,7 @@ test("管理员应可分页查询用户列表并更新、删除用户", async ()
       pathName: "/api/users/login",
       body: {
         username: "admin01",
-        password: "123456",
+        password: "12345678",
       },
     });
 
@@ -266,7 +266,7 @@ test("非管理员访问用户列表接口时应被角色中间件拦截", async
       pathName: "/api/users/register",
       body: {
         username: "consumer03",
-        password: "123456",
+        password: "12345678",
         display_name: "普通用户三号",
       },
     });
@@ -275,7 +275,7 @@ test("非管理员访问用户列表接口时应被角色中间件拦截", async
       pathName: "/api/users/login",
       body: {
         username: "consumer03",
-        password: "123456",
+        password: "12345678",
       },
     });
 

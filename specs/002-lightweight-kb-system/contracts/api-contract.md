@@ -1,279 +1,133 @@
-# 接口契约：轻量级知识库系统
+# 接口契约：按当前代码同步
 
-## 1. 统一返回结构
+本文按当前实现同步，不声称开题范围已经和导师确认。所有接口统一返回 `{ code, data, message }`。失败时 `code` 与 HTTP 状态码一致，`message` 为中文。
 
-所有接口统一返回：
+除注册、登录和 `/health` 外，接口都需要 `Authorization: Bearer <token>`。用户管理的已登录接口、检索日志、原始资料、学习端和管理端内容接口，都会从数据库重新读取账号状态和角色。
+
+## 1. 认证与用户
+
+### 1.1 注册
+
+- 方法：`POST`
+- 路径：`/api/users/register`
+- 权限：访客
+- 说明：默认角色 `consumer`。密码至少 8 位
 
 ```json
 {
-  "code": 200,
-  "data": {},
-  "message": "成功"
+  "username": "learner01",
+  "password": "12345678",
+  "display_name": "学员一号"
 }
 ```
 
-失败时：
-
-```json
-{
-  "code": 500,
-  "data": {},
-  "message": "中文错误提示"
-}
-```
-
-## 2. 认证接口
-
-### 2.1 用户登录
+### 1.2 登录
 
 - 方法：`POST`
-- 路径：`/api/auth/login`
-
-### 2.2 用户注册
-
-- 方法：`POST`
-- 路径：`/api/auth/register`
-- 权限：访客可访问
-- 说明：新注册账号默认授予 `consumer` 角色，后续由管理员后台调整角色
-
-请求体：
+- 路径：`/api/users/login`
 
 ```json
 {
   "username": "admin",
-  "password": "123456"
+  "password": "admin123"
 }
 ```
 
-成功返回：
+成功时 `data` 含 `token` 和当前用户信息。默认管理员密码仍是 `admin123`，答辩或部署前应修改。
+
+### 1.3 当前用户与修改密码
+
+- `GET /api/users/me`：已登录用户
+- `PUT /api/users/me/password`：已登录用户修改自己的密码
 
 ```json
 {
-  "code": 200,
-  "data": {
-    "token": "jwt-token",
-    "user": {
-      "id": 1,
-      "username": "admin",
-      "display_name": "系统管理员",
-      "roles": ["admin"]
-    }
-  },
-  "message": "登录成功"
+  "current_password": "admin123",
+  "new_password": "newpass12"
 }
 ```
 
-## 3. 知识管理接口
+### 1.4 用户管理
 
-### 3.1 上传知识文档
+- `GET /api/users`、`POST /api/users`、`PUT /api/users/:id`、`DELETE /api/users/:id`：仅管理员
+- 不能禁用、降级或删除自己
+- 不能禁用、降级或删除最后一个启用的管理员
+- 删除仍被内容或操作记录引用的用户时返回 409，并建议改为禁用
 
-- 方法：`POST`
-- 路径：`/api/documents/upload`
-- 权限：`admin`、`maintainer`
+## 2. 学习端
 
-表单字段：
+均需登录。普通用户、维护员、管理员都可访问已发布内容。
 
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| file | File | 是 | `.md` / `.txt` / `.pdf` 文件 |
-| title | string | 是 | 文档标题 |
-| category_id | number | 是 | 分类 ID |
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/learn/tutorials` | 已发布教程列表和当前用户进度 |
+| GET | `/api/learn/tutorials/:tutorialKey` | 已发布教程详情、步骤、常见问题 |
+| PUT | `/api/learn/tutorials/:tutorialKey/position` | 记住上次位置 |
+| PUT | `/api/learn/tutorials/:tutorialKey/steps/:stepKey/progress` | 更新自己的步骤进度 |
+| POST | `/api/learn/search` | 搜索已发布步骤和常见问题。先 FTS5，没有命中再 `LIKE` 补查 |
+| GET | `/api/learn/mock/deepseek-first-response` | 模拟返回，不是真实调用结果 |
+| GET | `/api/learn/assets/:id` | 读取已发布内容关联的图片 |
 
-成功返回：
+搜索结果里的常见问题会带 `tutorial_key` 和 `step_key`，前端可以打开它所在的步骤。
 
-```json
-{
-  "code": 200,
-  "data": {
-    "document_id": 12,
-    "process_status": "success",
-    "chunk_count": 18
-  },
-  "message": "文档上传并处理成功"
-}
-```
+## 3. 管理端内容
 
-### 3.2 文档列表
+仅管理员。
 
-- 方法：`GET`
-- 路径：`/api/documents`
-- 权限：`admin`、`maintainer`
+- 教程：`GET/POST /api/admin/tutorials`，`GET/PUT /api/admin/tutorials/:id`
+- 发布、撤回、改为草稿：`POST /api/admin/tutorials/:id/publish|withdraw|to-draft`
+- 发布教程前至少要有一个已发布步骤，否则返回 400「发布教程前至少需要一个已发布步骤」
+- 步骤、常见问题、图片接口挂在 `/api/admin`
 
-查询参数：
+## 4. 原始资料
 
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| category_id | number | 否 | 分类筛选 |
-| page | number | 否 | 页码 |
-| page_size | number | 否 | 每页数量 |
+仅管理员。分类树不是公开接口。
 
-### 3.3 文档详情
+### 4.1 分类
 
-- 方法：`GET`
-- 路径：`/api/documents/:id`
-- 权限：`admin`、`maintainer`
+- `GET /api/categories/tree`：需管理员登录
+- `GET/POST /api/categories`
+- `PUT/DELETE /api/categories/:id`
 
-## 4. 分类管理接口
+### 4.2 文档
 
-### 4.1 获取分类树
+- `GET /api/documents`、`GET /api/documents/:id`
+- `POST /api/documents`：可上传 md、txt、pdf、docx，并自动解析、清洗、切分
+- `PUT /api/documents/:id`、`DELETE /api/documents/:id`
 
-- 方法：`GET`
-- 路径：`/api/categories/tree`
-- 权限：所有登录角色
+### 4.3 知识片段
 
-### 4.2 新增分类
+- `GET /api/fragments`
+- `GET /api/fragments/document/:documentId`
+- `POST /api/fragments`
+- `PUT /api/fragments/:id`
+- `DELETE /api/fragments/:id`
+- `DELETE /api/fragments/document/:documentId`
 
-- 方法：`POST`
-- 路径：`/api/categories`
-- 权限：`admin`
+## 5. 原始资料检索
 
-请求体：
+仅管理员。
 
-```json
-{
-  "parent_id": 1,
-  "category_name": "模型调用示例",
-  "category_code": "model-call-example",
-  "sort_order": 10
-}
-```
+- `POST /api/search`：混合检索
+- `POST /api/search/fts`
+- `POST /api/search/vector`
+- `POST /api/search/hybrid`
 
-### 4.3 修改分类
+混合权重为全文 0.6、向量 0.4。默认真实向量 1024 维；模拟向量 512 维。
 
-- 方法：`PUT`
-- 路径：`/api/categories/:id`
-- 权限：`admin`
+## 6. 检索日志
 
-### 4.4 删除分类
+- `POST /api/search-logs`：已登录用户
+- `GET /api/search-logs/mine`：已登录用户查看自己的记录
+- `GET /api/search-logs`：仅管理员
+- `DELETE /api/search-logs/:id`：仅管理员
 
-- 方法：`DELETE`
-- 路径：`/api/categories/:id`
-- 权限：`admin`
+普通用户前端不再提供「个人日志」入口。
 
-## 5. 检索服务接口
+## 7. 错误语义
 
-### 5.1 全文检索
-
-- 方法：`POST`
-- 路径：`/api/search/fts`
-- 权限：所有登录角色
-
-请求体：
-
-```json
-{
-  "query_text": "鉴权失败",
-  "category_id": 4,
-  "page": 1,
-  "page_size": 10
-}
-```
-
-### 5.2 向量检索
-
-- 方法：`POST`
-- 路径：`/api/search/vector`
-- 权限：所有登录角色
-
-请求体与全文检索一致。
-
-### 5.3 混合检索
-
-- 方法：`POST`
-- 路径：`/api/search/hybrid`
-- 权限：所有登录角色
-
-请求体：
-
-```json
-{
-  "query_text": "接口签名校验失败怎么办",
-  "category_id": null,
-  "page": 1,
-  "page_size": 10
-}
-```
-
-成功返回：
-
-```json
-{
-  "code": 200,
-  "data": {
-    "items": [
-      {
-        "chunk_id": 101,
-        "document_id": 12,
-        "title": "接口鉴权失败排查",
-        "summary": "说明接口签名校验失败的常见原因与处理步骤",
-        "category_name": "鉴权配置",
-        "fts_score": 0.88,
-        "vector_score": 0.71,
-        "final_score": 0.812
-      }
-    ],
-    "result_count": 1,
-    "latency_ms": 420
-  },
-  "message": "检索成功"
-}
-```
-
-## 6. 日志接口
-
-### 6.1 检索日志列表
-
-- 方法：`GET`
-- 路径：`/api/logs/search`
-- 权限：`admin`
-
-查询参数：
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| user_id | number | 否 | 执行人筛选 |
-| search_mode | string | 否 | 检索模式筛选 |
-| start_time | string | 否 | 开始时间 |
-| end_time | string | 否 | 结束时间 |
-| page | number | 否 | 页码 |
-| page_size | number | 否 | 每页数量 |
-
-## 7. 用户与权限接口
-
-### 7.1 用户列表
-
-- 方法：`GET`
-- 路径：`/api/users`
-- 权限：`admin`
-
-### 7.2 创建用户
-
-- 方法：`POST`
-- 路径：`/api/users`
-- 权限：`admin`
-
-请求体：
-
-```json
-{
-  "username": "maintainer01",
-  "password": "123456",
-  "display_name": "知识维护人员一号",
-  "role_keys": ["maintainer"]
-}
-```
-
-### 7.3 修改用户状态与角色
-
-- 方法：`PUT`
-- 路径：`/api/users/:id`
-- 权限：`admin`
-
-## 8. 错误语义约定
-
-- 未登录：`message = "请先登录"`
-- JWT 无效：`message = "登录状态无效，请重新登录"`
-- 权限不足：`message = "当前账号无权执行该操作"`
-- 文件格式不支持：`message = "仅支持上传 md、txt、pdf 格式文件"`
-- 文档处理失败：`message = "文档处理失败，请检查内容后重试"`
-- 检索失败：`message = "检索失败，请稍后重试"`
+- 未登录或令牌无效：401
+- 账号已禁用：403「当前账号已禁用，请重新登录」
+- 权限不足：403
+- 密码少于 8 位：400「密码长度不能少于 8 位」
+- 当前密码不正确：400「当前密码不正确」

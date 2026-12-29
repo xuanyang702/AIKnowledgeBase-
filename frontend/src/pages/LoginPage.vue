@@ -86,7 +86,7 @@ async function 执行登录() {
       <div class="crud-panel overflow-hidden px-8 py-8 sm:px-10">
         <div class="mb-8 text-center">
           <p class="text-sm font-medium tracking-[0.18em] text-[#6b86aa]">
-            AI 知识库
+            AI API 入门平台
           </p>
           <h1 class="mt-3 text-[2rem] font-semibold text-[#1f3b63]">
             登录系统

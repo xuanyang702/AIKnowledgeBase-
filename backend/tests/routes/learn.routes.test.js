@@ -98,7 +98,7 @@ async function 注册并登录(server, { username, displayName, roleKey }) {
     pathName: "/api/users/register",
     body: {
       username,
-      password: "123456",
+      password: "12345678",
       display_name: displayName,
     },
   });
@@ -127,7 +127,7 @@ async function 注册并登录(server, { username, displayName, roleKey }) {
   const 登录结果 = await 发送请求(server, {
     method: "POST",
     pathName: "/api/users/login",
-    body: { username, password: "123456" },
+    body: { username, password: "12345678" },
   });
 
   return {
@@ -526,6 +526,11 @@ test("学习搜索只返回已发布教程和常见问题，没有结果时明�
         summary: "先确认终端里的 curl",
         detail_md: "这是一条已发布常见问题",
         tutorial_id: 教程编号,
+        step_id: (await 发送请求(server, {
+          method: "GET",
+          pathName: `/api/admin/tutorials/${教程编号}`,
+          token: 管理员.token,
+        })).body.data.steps[0].id,
       },
     });
     await 发送请求(server, {
@@ -563,7 +568,10 @@ test("学习搜索只返回已发布教程和常见问题，没有结果时明�
     assert.equal(命中.body.data.list.length, 1);
     assert.equal(命中.body.data.list[0].content_type, "tutorial_step");
     assert.equal(命中.body.data.list[0].step_key, "step-b");
-    assert.equal(问题命中.body.data.list.some((项) => 项.content_type === "faq"), true);
+    const 常见问题结果 = 问题命中.body.data.list.find((项) => 项.content_type === "faq");
+    assert.equal(Boolean(常见问题结果), true);
+    assert.equal(常见问题结果.tutorial_key, "demo-macos");
+    assert.equal(Boolean(常见问题结果.step_key), true);
     assert.equal(未找到.body.message, "未找到相关内容");
     assert.deepEqual(未找到.body.data.list, []);
     assert.equal(原始资料.body.message, "未找到相关内容");
