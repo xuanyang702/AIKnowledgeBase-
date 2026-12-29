@@ -1,676 +1,127 @@
-# 快速开始与当前实现说明：轻量级知识库系统
+# 快速开始与当前实现说明
 
-## 0. 论文修订所需的语料与向量配置
+本文按当前代码同步，记录仓库已经落地的能力、运行方式和验证入口。开题范围是否已经和导师确认，本文不声称已经确认。原规格仍写着轻量级知识库；当前产品对外名称是「AI API 入门平台」。
 
-系统将文档来源分为两层：`verified` 表示人工核验的官方资料，`candidate` 表示已登记但仍需人工复核的候选资料。执行 `cd backend && npm run corpus:report` 可输出当前数据库的分层统计和全文/向量索引一致性。
+## 1. 当前实现状态
 
-真实向量实验使用本地 `bge-small-zh-v1.5`。先安装 `backend/requirements-embedding.txt` 中的 Python 依赖，再设置：
+前端是 Vue 3 + Vite + Element Plus。后端是 Node.js + Express + SQLite。普通用户走学习端，管理员另外可以维护原始资料和三种检索。
 
-```bash
-export BGE_SMALL_ZH_V15_MODEL=BAAI/bge-small-zh-v1.5
-export BGE_SMALL_ZH_V15_COMMAND="python3 scripts/embed-bge-small-zh.py"
-export AI_KB_ALLOW_MOCK_EMBEDDING=false
-```
+### 1.1 后端能力
 
-`AI_KB_ALLOW_MOCK_EMBEDDING=true` 只用于自动化测试和无模型环境下的索引流程验证，不能用于论文中的真实语义效果结论。
+- Express 入口与健康检查 `/health`
+- SQLite 初始化：用户、角色、分类、文档、片段、检索日志，以及教程、步骤、常见问题、图片、学习进度、上次位置、操作记录
+- 默认角色：`admin`、`maintainer`、`consumer`。第一版实际使用管理员和普通用户
+- 默认管理员：`admin` / `admin123`。初始化不会覆盖已经改过的密码。答辩或部署前应改掉这把默认密码
+- FTS5 全文索引，以及 sqlite-vec 向量表
+- JWT 鉴权、角色中间件、刷新数据库角色中间件
+- 统一 JSON 响应 `{ code, data, message }`
+- 已登录用户可以修改自己的密码；注册、新建用户、修改密码要求新密码至少 8 位
 
-本文档用于记录仓库当前已经完成的能力、运行方式、验证结果与后续续做入口。
-后续继续开发时，优先阅读本文档，再按需进入具体代码或规格文档。
-
-## 1. 当前实现状态总览
-
-截至当前仓库状态，项目已经不是纯骨架阶段，前后端主体能力已基本落地，属于“可启动、可联调、可继续补齐细节”的状态。
-
-### 1.1 已完成的后端能力
-
-- 已完成 Express 后端入口与健康检查接口 `/health`
-- 已完成 SQLite 数据库初始化
-- 已完成 7 张核心业务表创建：
-  - `users`
-  - `roles`
-  - `user_roles`
-  - `categories`
-  - `documents`
-  - `knowledge_chunks`
-  - `search_logs`
-- 已完成默认角色初始化：
-  - `admin`
-  - `maintainer`
-  - `consumer`
-- 已完成默认管理员账号初始化：
-  - 用户名：`admin`
-  - 密码：`admin123`
-- 已完成默认五大分类初始化：
-  - 模型说明
-  - 接口接入
-  - 鉴权配置
-  - 错误处理
-  - 开发者FAQ
-- 已完成 FTS5 全文索引初始化
-- 已完成 sqlite-vec 向量表初始化
-- 已完成 JWT 身份认证中间件
-- 已完成角色权限中间件
-- 已完成统一 JSON 响应结构 `{ code, data, message }`
-
-### 1.2 已完成的后端业务接口
+### 1.2 后端接口
 
 #### 用户与权限
 
-- `POST /api/users/register`：用户注册，默认赋予 `consumer`
-- `POST /api/users/login`：用户登录
-- `GET /api/users/me`：获取当前登录用户
+- `POST /api/users/register`：注册，默认 `consumer`，密码至少 8 位
+- `POST /api/users/login`：登录
+- `GET /api/users/me`：当前用户，会从数据库重读状态和角色
+- `PUT /api/users/me/password`：已登录用户修改自己的密码，需验证当前密码
 - `GET /api/users`：管理员分页查询用户
 - `POST /api/users`：管理员创建用户
-- `PUT /api/users/:id`：管理员更新用户状态、角色、显示名
-- `DELETE /api/users/:id`：管理员删除用户
-
-#### 分类管理
-
-- `GET /api/categories/tree`：公开获取分类树
-- `GET /api/categories`：登录后分页查询分类
-- `POST /api/categories`：管理员/维护员新增分类
-- `PUT /api/categories/:id`：管理员/维护员更新分类
-- `DELETE /api/categories/:id`：管理员删除分类，支持递归删除子分类
-
-#### 文档管理
+- `PUT /api/users/:id`：管理员更新显示名、状态、角色。不能禁用或降级自己，也不能去掉最后一个启用的管理员
+- `DELETE /api/users/:id`：管理员删除用户。不能删除自己或最后一个启用的管理员。若仍被内容或操作记录引用，返回中文提示并建议改为禁用
 
-- `GET /api/documents`：登录后分页查询文档
-- `GET /api/documents/:id`：登录后查询文档详情
-- `POST /api/documents`：管理员/维护员创建文档记录
-- `PUT /api/documents/:id`：管理员/维护员更新文档信息
-- `DELETE /api/documents/:id`：管理员删除文档
+#### 学习端（已登录用户）
 
-说明：
-- 当前文档接口已支持“文档元数据 + 原始正文”录入与维护
-- 当前阶段更接近“文档记录管理”，还不是完整的物理文件上传解析流水线
+- `GET /api/learn/tutorials`
+- `GET /api/learn/tutorials/:tutorialKey`
+- `PUT /api/learn/tutorials/:tutorialKey/position`
+- `PUT /api/learn/tutorials/:tutorialKey/steps/:stepKey/progress`
+- `POST /api/learn/search`：先查 FTS5；没有命中时再用 `LIKE` 补查已发布步骤和常见问题
+- `GET /api/learn/mock/deepseek-first-response`：模拟数据，不是真实调用结果
+- `GET /api/learn/assets/:id`：已发布内容关联的图片，需要登录
 
-#### 知识片段管理
+#### 管理端内容（仅管理员）
 
-- `GET /api/fragments`：登录后分页查询片段
-- `GET /api/fragments/document/:documentId`：按文档查询片段
-- `POST /api/fragments`：管理员/维护员批量创建片段
-- `PUT /api/fragments/:id`：管理员/维护员更新片段
-- `DELETE /api/fragments/:id`：管理员删除单条片段
-- `DELETE /api/fragments/document/:documentId`：管理员删除指定文档下全部片段
+- 教程、步骤、常见问题的新建、保存、发布、撤回、改为草稿
+- 发布教程前至少要有一个已发布步骤
+- `POST /api/admin/assets`、`GET /api/admin/assets/:id`、`DELETE /api/admin/assets/:id`
 
-#### 检索与日志
+#### 原始资料（仅管理员，登录后从数据库重读角色）
 
-- `POST /api/search`：当前实际执行混合检索
-- `POST /api/search/hybrid`：显式混合检索
-- `POST /api/search-logs`：登录用户写入检索日志
-- `GET /api/search-logs`：管理员查询全量日志
-- `GET /api/search-logs/mine`：登录用户查询个人日志
-- `DELETE /api/search-logs/:id`：管理员删除日志
+- `GET /api/categories/tree`：需要管理员登录，不是公开接口
+- `GET/POST /api/categories`、`PUT/DELETE /api/categories/:id`
+- `GET/POST /api/documents`、`GET/PUT/DELETE /api/documents/:id`。`POST` 可带文件，支持 md、txt、pdf、docx，并会解析、清洗、切分
+- 知识片段查询与维护接口
+- `POST /api/search`、`/fts`、`/vector`、`/hybrid`
 
-### 1.3 已完成的检索能力
+#### 检索日志
 
-- 已实现 FTS5 全文检索候选召回
-- 已实现 sqlite-vec 向量检索候选召回
-- 已实现混合排序，权重为：
-  - 全文 `0.6`
-  - 向量 `0.4`
-- 已实现术语命中优先排序
-- 已实现检索后自动写入检索日志
-- 已实现检索前自动补齐缺失的全文索引
-- 已实现检索前自动补齐缺失的向量索引
+- `POST /api/search-logs`：已登录用户写入
+- `GET /api/search-logs`：管理员查看全部
+- `GET /api/search-logs/mine`：查看自己的记录
+- `DELETE /api/search-logs/:id`：管理员删除
 
-说明：
-- 当前外部可用的检索入口只有“混合检索”
-- 规格中的独立全文检索接口、独立向量检索接口目前尚未单独对外暴露
+普通用户侧栏不再显示「个人日志」。管理员仍可使用检索日志页面。
 
-### 1.4 已完成的前端页面
+### 1.3 检索
 
-- `/login`：登录页
-- `/register`：注册页
-- `/`：首页
-- `/search`：智能检索页
-- `/categories`：分类管理页
-- `/documents`：文档管理页
-- `/fragments`：知识片段管理页
-- `/search-logs`：个人检索日志页
-- `/admin/search-logs`：全局日志管理页
-- `/admin/users`：用户管理页
+- 管理员查原始资料：FTS5、向量、混合检索。混合权重为全文 0.6、向量 0.4
+- 默认真实向量 1024 维；只有打开模拟向量时是 512 维
+- 普通用户学习搜索只查已发布教程步骤和常见问题。主路径是 FTS5；没有结果时再用 `LIKE` 补查，因为默认分词器切不开两个字的中文
 
-### 1.5 已完成的前端基础能力
+### 1.4 前端页面
 
-- 已完成 Vue Router 路由配置
-- 已完成基于角色的前端路由守卫
-- 已完成基于 Pinia 的登录状态持久化
-- 已完成 Axios 接口封装
-- 已完成 JWT 自动注入请求头
-- 已完成后端统一响应结构适配
-- 已完成多页面统一视觉样式基线
+- `/login`、`/register`
+- `/learn`、`/learn/search`、`/learn/tutorials/:tutorialKey`
+- `/admin/tutorials`、`/admin/tutorials/:id/edit`
+- `/`、`/search`、`/categories`、`/documents`、`/fragments`：管理员
+- `/search-logs`、`/admin/search-logs`：管理员
+- `/admin/users`：管理员
 
-## 2. 当前未完成或仅部分完成的内容
+普通用户登录后进入 `/learn`，管理员进入 `/admin/tutorials`。
 
-以下内容从规格角度看仍未完全落地，后续继续开发时需要优先关注。
+## 2. 本地运行
 
-### 2.1 文档处理链路仍不完整
-
-- 尚未看到完整的 `.md/.txt/.pdf` 物理文件上传解析流程
-- 尚未看到自动文本清洗流程接入文档创建接口
-- 尚未看到自动语义切分并落库的完整编排
-- 当前文档与片段更偏向后台人工维护录入模式
-
-### 2.2 前端服务层拆分不完整
-
-- 当前前端主要通过 `frontend/src/services/http.js` 直接请求接口
-- 计划中的独立 `auth/search/document/category/log` 服务文件未完整展开
-
-### 2.3 检索接口形态与规格仍有差异
-
-- 当前 `/api/search` 实际等价于混合检索
-- 尚未按规格单独提供：
-  - `/api/search/fts`
-  - `/api/search/vector`
-
-### 2.4 性能验证脚本未就位
-
-- 规格中的基准数据构造脚本未看到
-- 检索性能脚本未看到
-- 文档处理性能脚本未看到
-
-### 2.5 前端仍有工程化优化空间
-
-- 前端生产构建可通过，但存在第三方依赖纯注解警告
-- 当前构建产物体积偏大，主包超过 500 kB 警告阈值
-
-## 2.6 当前警告与风险说明
-
-本节用于区分“可暂时接受的警告”和“继续开发前应优先处理的问题”，避免把所有提示都当成阻断项。
-
-### 2.6.1 前端构建纯注解警告
-
-现象：
-
-- 执行 `cd frontend && npm run build` 时，Vite 8 / Rolldown 会输出 `INVALID_ANNOTATION` 警告
-- 警告来源位于第三方依赖 `node_modules/@vueuse/core/dist/index.js`
-- 当前仓库代码中没有直接引入 `@vueuse/core`，说明该依赖大概率来自上游依赖的间接引用
-
-影响判断：
-
-- 当前不影响构建成功
-- 当前不影响页面运行
-- 当前主要影响构建输出整洁度，以及后续排查真正构建问题时的可读性
-
-风险级别：
-
-- 低
-
-当前建议：
-
-- 现阶段可以先记录，不必阻断功能开发
-- 若后续升级依赖，可优先检查：
-  - `vite`
-  - `@vitejs/plugin-vue`
-  - `element-plus`
-- 若后续需要消除该警告，建议先确认是谁间接引入了 `@vueuse/core`，再决定是否升级或锁定版本
-
-### 2.6.2 前端打包体积警告
-
-现象：
-
-- 执行 `cd frontend && npm run build` 时出现主包体积超过 500 kB 的警告
-- 当前构建结果中：
-  - `dist/assets/index-C6c_wKzh.js` 约 `1106.06 kB`
-  - gzip 后约 `353.50 kB`
-  - `dist/assets/index-BSaOaeS-.css` 约 `382.81 kB`
-
-影响判断：
-
-- 当前不阻断构建
-- 对本地开发联调影响较小
-- 对真实部署后的首屏加载、弱网访问、移动端体验会有持续影响
-
-风险级别：
-
-- 中
-
-当前建议：
-
-- 后续前端继续扩展页面前，建议尽早做一次代码分包
-- 优先方向：
-  - 将页面路由改为动态导入
-  - 检查是否把全部管理页都打进了同一入口包
-  - 评估 Element Plus 是否存在按需引入不足的问题
-  - 检查全局样式文件是否包含过多一次性页面样式
-
-### 2.6.3 默认管理员账号风险
-
-现象：
-
-- 数据库初始化会自动创建默认管理员
-- 默认管理员账号固定为：
-  - 用户名：`admin`
-  - 密码：`admin123`
-
-影响判断：
-
-- 本地开发阶段便于快速启动
-- 若未修改默认凭据就直接部署，会形成明显安全风险
-
-风险级别：
-
-- 高
-
-当前建议：
-
-- 本地开发可保留该默认值
-- 一旦进入演示、答辩或任何可被他人访问的环境，必须先修改默认管理员密码
-- 更稳妥的后续改造方案：
-  - 将默认管理员信息改为环境变量注入
-  - 或仅在首次初始化时生成管理员，不在每次初始化时重置固定密码
-
-### 2.6.4 规格与实现不一致警告
-
-现象：
-
-- 计划文档中仍存在部分“规划态描述”
-- 当前实际实现与规格存在以下偏差：
-  - `/api/search` 当前直接执行混合检索
-  - 独立全文检索接口未单独暴露
-  - 独立向量检索接口未单独暴露
-  - 文档上传仍偏人工录入，不是完整文件解析流水线
-  - `sqlite-vec` 实际依赖版本为 `0.1.3`，部分文档仍写 `0.1.1`
-
-影响判断：
-
-- 这类问题不会阻止系统运行
-- 但会明显增加下次开发、联调、验收和答辩说明时的沟通成本
-
-风险级别：
-
-- 中
-
-当前建议：
-
-- 后续只要继续推进功能开发，就应同步更新对应文档
-- 若下一步目标是“补齐到规格”，应优先收敛接口与文档差异，而不是继续扩散新页面或新字段
-
-### 2.6.5 文档处理链路缺口警告
-
-现象：
-
-- 当前系统已经具备文档、片段、检索、日志管理骨架
-- 但从知识导入完整性看，仍缺少：
-  - 真实文件上传
-  - 文件解析
-  - 自动清洗
-  - 自动语义切分
-  - 自动片段入库的完整编排
-
-影响判断：
-
-- 这意味着当前系统更接近“知识管理后台原型”
-- 还未完全达到规格中“上传文档后自动处理并进入检索”的最终体验
-
-风险级别：
-
-- 高
-
-当前建议：
-
-- 如果下一步要追主线价值，应优先补这一段
-- 因为它直接决定“知识库系统”是否真正闭环
-- 在这部分补完前，新增更多外围页面的收益有限
-
-## 2.7 下一步开发优先级建议
-
-如果目标是尽快把当前仓库推进到“更接近规格、可演示、可答辩”的状态，建议按下面顺序继续做，而不是平均分散推进。
-
-### 优先级 P0：补齐文档导入与自动处理闭环
-
-这是当前最值得优先完成的主线任务。
-
-原因：
-
-- 它直接决定系统是否真正具备“知识库导入能力”
-- 现在虽然有文档、片段、检索页面，但主流程仍依赖人工录入
-- 这一段补齐后，系统价值会从“后台原型”提升为“可用知识库闭环”
-
-建议目标：
-
-- 支持真实文件上传
-- 支持 `.md`、`.txt`、`.pdf` 基础解析
-- 接入文本清洗
-- 接入语义切分
-- 自动写入文档与片段
-- 自动更新全文索引与向量索引
-- 自动回写 `process_status`、`process_message`、`chunk_count`
-
-完成标志：
-
-- 用户上传一份文档后，不再需要手工新增片段
-- 上传完成后可直接进入检索
-
-### 优先级 P1：补齐检索接口规格
-
-这是第二优先级，目标是让实现更贴近原始规格和验收口径。
-
-原因：
-
-- 当前检索能力本身已经存在
-- 但接口形态还没有完全按规格拆开
-- 这类问题改造成本通常低于重做导入链路，适合在主链路补齐后迅速收口
-
-建议目标：
-
-- 新增独立全文检索接口
-- 新增独立向量检索接口
-- 保留现有混合检索接口
-- 明确三种检索接口的返回结构和使用场景
-
-完成标志：
-
-- 前后端都可以明确区分：
-  - 全文检索
-  - 向量检索
-  - 混合检索
-
-### 优先级 P1：补齐性能验证脚本
-
-这是面向验收和答辩的关键补强项。
-
-原因：
-
-- 当前系统功能已具备一定完整度
-- 但规格中明确要求了性能目标
-- 如果没有脚本和基线数据，后续很难用“已达标”来支撑验收表述
-
-建议目标：
-
-- 提供基准数据生成脚本
-- 提供 1000 条片段检索性能脚本
-- 提供单文档处理耗时脚本
-- 输出平均耗时与是否达标的结果
-
-完成标志：
-
-- 可重复执行脚本并得到明确数值
-- 文档里可以写出真实测试结果，而不是目标值
-
-### 优先级 P2：收敛前端服务层与重复逻辑
-
-这是工程质量优化项，优先级低于主功能闭环。
-
-原因：
-
-- 当前前端已可运行
-- 但多个页面存在重复导航、重复接口调用模式和重复状态处理
-- 如果主功能继续扩展，不先收敛会让维护成本持续上升
-
-建议目标：
-
-- 抽离 `auth`、`search`、`document`、`category`、`log` 服务层
-- 收敛公共页面导航配置
-- 收敛通用分页、筛选、错误提示逻辑
-
-完成标志：
-
-- 页面职责更聚焦
-- 新增页面时不需要复制大量现有逻辑
-
-### 优先级 P2：处理默认管理员账号与部署风险
-
-这是上线前必须处理，但不一定要抢在主功能之前。
-
-原因：
-
-- 对本地开发没有明显阻碍
-- 但一旦进入共享环境或答辩环境，就不应继续保留固定默认密码
-
-建议目标：
-
-- 将默认管理员账号改为环境变量配置
-- 或增加首次初始化与后续重启的差异化策略
-
-完成标志：
-
-- 部署环境中不再依赖固定默认密码
-
-### 优先级 P3：处理构建警告与前端分包
-
-这是体验和工程化优化项，适合放在主链路稳定后处理。
-
-原因：
-
-- 当前警告不阻断功能
-- 但如果页面继续增加，包体积问题会越来越明显
-
-建议目标：
-
-- 路由动态导入
-- 视图按页分包
-- 检查 Element Plus 使用方式
-- 跟踪第三方依赖构建警告来源
-
-完成标志：
-
-- 主包体积下降
-- 构建输出更干净
-
-## 2.8 建议的最近三步
-
-如果只选最值得马上做的三件事，建议按这个顺序执行：
-
-1. 先补齐“文档上传 -> 解析 -> 清洗 -> 切分 -> 入库 -> 可检索”的主链路
-2. 再补齐独立全文检索、独立向量检索以及性能验证脚本
-3. 最后收敛前端服务层并处理构建体积与默认管理员配置问题
-
-## 3. 代码结构与功能对应
-
-### 3.1 后端关键目录
-
-- `backend/src/index.js`：后端入口与路由挂载
-- `backend/src/db/`：SQLite、建表、默认数据、FTS5、sqlite-vec 初始化
-- `backend/src/models/`：用户、分类、文档、片段、日志数据访问
-- `backend/src/controllers/`：接口控制器
-- `backend/src/routes/`：业务路由
-- `backend/src/services/search.service.js`：混合检索核心逻辑
-- `backend/src/middlewares/`：认证、角色、错误处理
-- `backend/src/utils/embedding-generator.js`：向量生成
-
-### 3.2 前端关键目录
-
-- `frontend/src/router/index.js`：路由定义
-- `frontend/src/guards/permission.guard.js`：前端权限守卫
-- `frontend/src/stores/user.store.js`：登录态与角色状态
-- `frontend/src/services/http.js`：统一请求封装
-- `frontend/src/layouts/BasicLayout.vue`：主布局
-- `frontend/src/pages/`：业务页面
-- `frontend/src/assets/styles/main.css`：全局样式基线
-
-## 4. 本地运行方式
-
-## 4.1 环境要求
-
-- Node.js 20.x
-- 本地可用 SQLite
-- 依赖已安装
-
-说明：
-- 计划文档里写的是 `sqlite-vec 0.1.1`，但当前仓库实际依赖已升级为 `sqlite-vec 0.1.3`
-- 继续开发时以代码和 `package.json` 为准
-
-## 4.2 安装依赖
-
-前端：
+```bash
+cd backend
+npm install
+npm run db:init
+# 启动前把 JWT_SECRET 换成足够长的随机值
+npm start
+```
 
 ```bash
 cd frontend
 npm install
+npm run dev
 ```
+
+再次执行 `npm run db:init` 不会覆盖管理员已经改过的「发送第一次请求」。如果内容仍是旧的种子版本，会继续同步成当前种子。
+
+## 3. 当前验证方式
 
 后端：
-
-```bash
-cd backend
-npm install
-```
-
-## 4.3 初始化数据库
-
-```bash
-cd backend
-npm run db:init
-```
-
-当前初始化行为包括：
-
-- 创建核心业务表
-- 创建默认角色
-- 创建默认管理员
-- 创建默认五大分类
-- 初始化全文检索表
-- 初始化向量索引表
-
-## 4.4 启动方式
-
-启动后端：
-
-```bash
-cd backend
-npm run dev
-```
-
-启动前端：
-
-```bash
-cd frontend
-npm run dev
-```
-
-## 5. 当前建议验证流程
-
-建议按下面顺序快速确认系统当前可用性。
-
-1. 初始化数据库
-2. 启动后端并访问 `/health`
-3. 启动前端并打开登录页
-4. 使用默认管理员账号登录
-5. 检查首页是否出现管理员入口
-6. 进入用户管理页，确认用户列表可拉取
-7. 进入分类管理页，确认默认五大分类存在
-8. 进入文档管理页，手工新增一条文档记录
-9. 进入知识片段管理页，为该文档新增片段
-10. 进入智能检索页，执行关键词检索
-11. 进入个人日志页，确认检索记录已写入
-12. 进入全局日志页，确认管理员可查看全部日志
-
-## 6. 当前已验证结果
-
-### 6.1 后端测试
-
-已执行：
 
 ```bash
 cd backend
 npm test
 ```
 
-结果：
-
-- 共 66 项测试
-- 66 项通过
-- 0 项失败
-
-覆盖范围包括：
-
-- 数据库初始化
-- 用户模型
-- 分类模型
-- 文档模型
-- 片段模型
-- 日志模型
-- 认证中间件
-- 角色中间件
-- 用户路由
-- 分类路由
-- 文档路由
-- 片段路由
-- 检索路由
-- 日志路由
-
-### 6.2 前端构建
-
-已执行：
+前端：
 
 ```bash
 cd frontend
+node --test tests/*.mjs
 npm run build
 ```
 
-结果：
+本次同步时，后端测试 128 项通过、0 失败；前端测试 11 项通过；前端构建通过。构建仍可能出现第三方依赖注释位置警告和包体积提示，不阻断构建。
 
-- 构建成功
-- 存在第三方依赖纯注解警告，但不阻断构建
-- 存在打包体积偏大警告，但不阻断构建
+## 4. 仍未完成、不能写成已经完成的事项
 
-补充说明：
-
-- 纯注解警告来自第三方依赖，不是当前业务代码语法错误
-- 体积警告说明前端需要在后续安排路由分包或按需加载优化
-- 当前可以继续开发，但不建议把这些警告长期忽略到项目收尾阶段再处理
-
-## 7. 后续开发建议入口
-
-如果下一次任务目标是继续补齐规格，建议优先从以下方向选择。
-
-### 7.1 若要补齐知识导入链路
-
-优先查看：
-
-- `backend/src/controllers/document.controller.js`
-- `backend/src/models/document.model.js`
-- `backend/src/models/fragment.model.js`
-- `backend/src/db/init-fts.js`
-- `backend/src/db/init-vec.js`
-
-后续重点：
-
-- 接入真实文件上传
-- 接入文档解析
-- 接入文本清洗
-- 接入语义切分
-- 自动生成片段并更新 `chunk_count`
-
-### 7.2 若要补齐检索接口规格
-
-优先查看：
-
-- `backend/src/controllers/search.controller.js`
-- `backend/src/services/search.service.js`
-- `backend/src/routes/search.routes.js`
-
-后续重点：
-
-- 增加独立全文检索接口
-- 增加独立向量检索接口
-- 保持混合检索兼容
-
-### 7.3 若要继续做前端联调与体验优化
-
-优先查看：
-
-- `frontend/src/router/index.js`
-- `frontend/src/guards/permission.guard.js`
-- `frontend/src/pages/SearchPage.vue`
-- `frontend/src/pages/DocumentPage.vue`
-- `frontend/src/pages/FragmentPage.vue`
-- `frontend/src/pages/UserManagePage.vue`
-
-后续重点：
-
-- 抽离独立服务层
-- 降低页面重复导航逻辑
-- 优化大包体积
-- 补齐真实上传与状态反馈
-
-## 8. 阅读顺序建议
-
-下次继续开发时建议按以下顺序获取上下文：
-
-1. 先读本文档，确认当前实现边界
-2. 再读 `specs/002-lightweight-kb-system/plan.md`，确认目标范围
-3. 再读 `specs/002-lightweight-kb-system/tasks.md`，确认原计划与当前差距
-4. 只在需要改具体模块时进入对应源码文件
+- 没有用真实密钥实测 DeepSeek
+- 没有请真实零基础用户在 macOS 上试用
+- 没有部署到公网
+- 默认管理员密码仍是 `admin123`，答辩或部署前应修改
+- 开题范围是否已经和导师确认，仍待确认
+- 定时备份没有配置

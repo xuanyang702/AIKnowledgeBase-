@@ -140,7 +140,7 @@ const routes = [
     meta: {
       title: "个人检索日志",
       requiresAuth: true,
-      roles: ["admin", "maintainer", "consumer"],
+      roles: ["admin"],
     },
   },
   {
@@ -173,7 +173,7 @@ const router = createRouter({
 注册权限守卫(router);
 
 router.afterEach((to) => {
-  document.title = `AI知识库 - ${to.meta?.title || "系统"}`;
+  document.title = `AI API 入门平台 - ${to.meta?.title || "系统"}`;
 });
 
 export default router;

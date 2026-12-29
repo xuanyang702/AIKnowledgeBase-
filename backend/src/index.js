@@ -62,7 +62,7 @@ app.get("/health", (req, res) => {
   res.status(200).json({
     code: 200,
     data: {
-      service: "AI知识库后端服务",
+      service: "AI API 入门平台后端服务",
       status: "running",
       port,
     },
@@ -121,7 +121,7 @@ if (require.main === module) {
     })
     .then(() => {
       app.listen(port, () => {
-        console.log(`AI知识库后端服务已启动，监听端口：${port}`);
+        console.log(`AI API 入门平台后端服务已启动，监听端口：${port}`);
       });
     })
     .catch((错误) => {

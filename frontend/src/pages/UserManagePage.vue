@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh } from "@element-plus/icons-vue";
 import { http } from "../services/http";
 import { useUserStore } from "../stores/user.store";
+import { 最小密码长度, 校验新密码 } from "../utils/password-policy";
 
 const 用户状态仓库 = useUserStore();
 const 页面加载中 = ref(false);
@@ -43,8 +44,19 @@ const 表单校验规则 = {
   ],
   password: [
     {
-      required: true,
-      message: "请输入登录密码",
+      validator(rule, value, callback) {
+        void rule;
+        if (!当前是否为新增.value) {
+          callback();
+          return;
+        }
+        const 错误 = 校验新密码(value);
+        if (错误) {
+          callback(new Error(错误 === "请输入密码" ? "请输入登录密码" : 错误));
+          return;
+        }
+        callback();
+      },
       trigger: "blur",
     },
   ],
@@ -283,7 +295,7 @@ onMounted(() => {
       <div>
         <h2 class="crud-page-title">用户管理</h2>
         <p class="crud-page-subtitle">
-          管理员可新增、删除、修改用户基础信息、角色和账号状态；当前页面不提供密码修改能力。
+          管理员可新增、删除、修改用户基础信息、角色和账号状态。修改自己的密码请用右上角账户菜单。不能禁用、降级或删除自己，也不能去掉最后一个启用的管理员。
         </p>
       </div>
 
@@ -467,7 +479,7 @@ onMounted(() => {
             v-model="用户表单.password"
             type="password"
             show-password
-            placeholder="请输入登录密码"
+            :placeholder="`至少 ${最小密码长度} 位`"
           />
         </el-form-item>
 

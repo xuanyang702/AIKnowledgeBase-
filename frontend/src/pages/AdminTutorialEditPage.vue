@@ -26,6 +26,7 @@ import {
   读取管理图片,
 } from "../services/admin-content.service";
 import { 渲染Markdown } from "../utils/markdown-renderer";
+import { 替换正文图片地址, 释放本地图片地址 } from "../utils/authenticated-markdown";
 
 const route = useRoute();
 const 加载中 = ref(false);
@@ -39,7 +40,9 @@ const 预览可见 = ref(false);
 const 图片说明 = ref("");
 const 问题图片说明 = ref("");
 const 图片地址 = ref({});
+const 预览HTML = ref("");
 let 图片加载序号 = 0;
+let 正文图片地址 = [];
 
 const 状态文案 = {
   draft: "草稿",
@@ -118,6 +121,105 @@ const 当前资料 = computed(() => {
 function 渲染正文(文本) {
   const 内容 = String(文本 || "").trim();
   return 内容 ? 渲染Markdown(内容) : "";
+}
+
+function 释放正文图片() {
+  释放本地图片地址(正文图片地址);
+  正文图片地址 = [];
+}
+
+async function 刷新预览正文() {
+  释放正文图片();
+  const 结果 = await 替换正文图片地址(渲染正文(步骤表单.detail_md), 读取管理图片);
+  预览HTML.value = 结果.html;
+  正文图片地址 = 结果.本地地址;
+}
+
+function 步骤有未保存修改() {
+  const 步骤 = 当前步骤.value;
+  if (!步骤 || 步骤.status !== "draft") {
+    return false;
+  }
+
+  return 步骤表单.title !== (步骤.title || "")
+    || Number(步骤表单.sort_order) !== Number(步骤.sort_order || 1)
+    || 步骤表单.summary !== (步骤.summary || "")
+    || 步骤表单.detail_md !== (步骤.detail_md || "")
+    || 步骤表单.code_text !== (步骤.code_text || "")
+    || Boolean(步骤表单.code_is_placeholder) !== (步骤.code_is_placeholder === 1)
+    || (步骤表单.source_document_id || null) !== (步骤.source_document_id || null)
+    || (步骤表单.verified_at || null) !== (步骤.verified_at ? String(步骤.verified_at).slice(0, 10) : null);
+}
+
+function 问题有未保存修改() {
+  const 问题 = 当前问题.value;
+  if (!问题 || 问题.status !== "draft") {
+    return false;
+  }
+
+  return 问题表单.title !== (问题.title || "")
+    || Number(问题表单.sort_order) !== Number(问题.sort_order || 0)
+    || 问题表单.summary !== (问题.summary || "")
+    || 问题表单.detail_md !== (问题.detail_md || "")
+    || 问题表单.code_text !== (问题.code_text || "")
+    || Boolean(问题表单.code_is_placeholder) !== (问题.code_is_placeholder === 1)
+    || (问题表单.source_document_id || null) !== (问题.source_document_id || null)
+    || (问题表单.verified_at || null) !== (问题.verified_at ? String(问题.verified_at).slice(0, 10) : null)
+    || (问题表单.step_id || null) !== (问题.step_id || null);
+}
+
+function 教程有未保存修改() {
+  if (!教程.value || 教程.value.status !== "draft") {
+    return false;
+  }
+
+  return 教程表单.title !== (教程.value.title || "")
+    || 教程表单.summary !== (教程.value.summary || "");
+}
+
+async function 确认丢弃未保存修改() {
+  if (!步骤有未保存修改() && !问题有未保存修改() && !教程有未保存修改()) {
+    return true;
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      "当前有尚未保存的修改，继续操作会丢掉这些修改。",
+      "未保存的修改",
+      {
+        type: "warning",
+        confirmButtonText: "继续切换",
+        cancelButtonText: "留在当前页",
+      },
+    );
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+async function 切换步骤(步骤编号) {
+  if (步骤编号 === 当前步骤编号.value) {
+    return;
+  }
+
+  if (!(await 确认丢弃未保存修改())) {
+    return;
+  }
+
+  当前步骤编号.value = 步骤编号;
+}
+
+async function 切换问题(问题编号) {
+  if (问题编号 === 当前问题编号.value) {
+    return;
+  }
+
+  if (!(await 确认丢弃未保存修改())) {
+    return;
+  }
+
+  当前问题编号.value = 问题编号;
 }
 
 function 释放图片() {
@@ -306,6 +408,10 @@ async function 变更当前步骤状态(动作) {
 }
 
 async function 新增步骤() {
+  if (!(await 确认丢弃未保存修改())) {
+    return;
+  }
+
   const 结果 = await ElMessageBox.prompt("请输入步骤标题", "新建步骤", {
     confirmButtonText: "创建草稿",
     cancelButtonText: "取消",
@@ -339,6 +445,10 @@ async function 移除当前步骤() {
 }
 
 async function 移动步骤(方向) {
+  if (!(await 确认丢弃未保存修改())) {
+    return;
+  }
+
   const 列表 = 步骤列表.value.map((步骤) => 步骤.id);
   const 位置 = 列表.indexOf(当前步骤编号.value);
   const 目标 = 位置 + 方向;
@@ -381,6 +491,10 @@ async function 变更当前问题状态(动作) {
 }
 
 async function 新增问题() {
+  if (!(await 确认丢弃未保存修改())) {
+    return;
+  }
+
   const 结果 = await ElMessageBox.prompt("请输入问题标题", "新建常见问题", {
     confirmButtonText: "创建草稿",
     cancelButtonText: "取消",
@@ -456,6 +570,12 @@ watch(当前问题编号, () => {
   加载当前图片();
 });
 
+watch(预览可见, (可见) => {
+  if (可见) {
+    刷新预览正文();
+  }
+});
+
 watch(
   () => route.params.id,
   () => {
@@ -464,7 +584,10 @@ watch(
   { immediate: true },
 );
 
-onBeforeUnmount(释放图片);
+onBeforeUnmount(() => {
+  释放图片();
+  释放正文图片();
+});
 </script>
 
 <template>
@@ -492,7 +615,12 @@ onBeforeUnmount(释放图片);
         <el-tabs v-model="页签">
           <el-tab-pane label="步骤" name="step">
             <div class="editor-toolbar">
-              <el-select v-model="当前步骤编号" placeholder="选择步骤" class="editor-select">
+              <el-select
+                :model-value="当前步骤编号"
+                placeholder="选择步骤"
+                class="editor-select"
+                @change="切换步骤"
+              >
                 <el-option
                   v-for="步骤 in 步骤列表"
                   :key="步骤.id"
@@ -595,7 +723,12 @@ onBeforeUnmount(释放图片);
 
           <el-tab-pane label="常见问题" name="faq">
             <div class="editor-toolbar">
-              <el-select v-model="当前问题编号" placeholder="选择常见问题" class="editor-select">
+              <el-select
+                :model-value="当前问题编号"
+                placeholder="选择常见问题"
+                class="editor-select"
+                @change="切换问题"
+              >
                 <el-option
                   v-for="问题 in 问题列表"
                   :key="问题.id"
@@ -746,7 +879,7 @@ onBeforeUnmount(释放图片);
       <div v-if="当前步骤" class="preview">
         <h3>{{ 步骤表单.title }}</h3>
         <p>{{ 步骤表单.summary }}</p>
-        <div class="preview-detail markdown-body" v-html="渲染正文(步骤表单.detail_md) || '这一步没有补充说明。'"></div>
+        <div class="preview-detail markdown-body" v-html="预览HTML || '这一步没有补充说明。'"></div>
         <el-alert
           v-if="步骤表单.code_is_placeholder && 步骤表单.code_text"
           type="warning"

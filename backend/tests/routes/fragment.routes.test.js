@@ -95,7 +95,7 @@ async function 注册并登录(server, { username, displayName, roleKey }) {
     pathName: "/api/users/register",
     body: {
       username,
-      password: "123456",
+      password: "12345678",
       display_name: displayName,
     },
   });
@@ -134,7 +134,7 @@ async function 注册并登录(server, { username, displayName, roleKey }) {
     pathName: "/api/users/login",
     body: {
       username,
-      password: "123456",
+      password: "12345678",
     },
   });
 

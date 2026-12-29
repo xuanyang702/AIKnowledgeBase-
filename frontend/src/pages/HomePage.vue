@@ -183,7 +183,7 @@ const 常用事项列表 = computed(() => {
 const 系统提示列表 = computed(() => {
   return [
     "首页采用现有业务内容重排，不引入额外公告接口。",
-    "右侧面板保留系统说明与角色信息，便于统一知识库首页的信息层级。",
+    "右侧面板保留系统说明与角色信息，便于统一入门平台首页的信息层级。",
     "后续如接入真实统计接口，可直接替换当前占位数字与说明。",
     "退出登录入口保留在右上角账户下拉菜单中。",
   ];
@@ -242,7 +242,7 @@ function 进入菜单(routePath, title) {
       <div class="home-hero-cloud" />
       <div class="home-hero-body">
         <p class="home-hero-label">系统管理员，您好</p>
-        <h2 class="home-hero-title">欢迎进入 AI 开放平台知识库系统</h2>
+        <h2 class="home-hero-title">欢迎进入 AI API 入门平台</h2>
         <p class="home-hero-subtitle">
           当前登录账号为 {{ 当前用户名 }}，展示名称为 {{ 当前用户名称 }}。
           你可以通过下方应用入口进入检索、文档、分类与日志模块。
@@ -353,7 +353,7 @@ function 进入菜单(routePath, title) {
             <div class="home-block-head">
               <div>
                 <h3 class="home-block-title">分析概览</h3>
-                <p class="home-block-subtitle">通过占位统计与检索分布说明展示当前知识库使用概况。</p>
+                <p class="home-block-subtitle">通过占位统计与检索分布说明展示当前平台使用概况。</p>
               </div>
             </div>
 

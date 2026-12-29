@@ -64,12 +64,12 @@ test("学习端可以读取标注清楚的 DeepSeek 模拟返回", async () => {
     await 发送请求(server, {
       method: "POST",
       pathName: "/api/users/register",
-      body: { username: "mock-learner", password: "123456", display_name: "模拟学员" },
+      body: { username: "mock-learner", password: "12345678", display_name: "模拟学员" },
     });
     const 登录 = await 发送请求(server, {
       method: "POST",
       pathName: "/api/users/login",
-      body: { username: "mock-learner", password: "123456" },
+      body: { username: "mock-learner", password: "12345678" },
     });
     const 结果 = await 发送请求(server, {
       method: "GET",

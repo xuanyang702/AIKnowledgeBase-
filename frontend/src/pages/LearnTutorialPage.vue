@@ -10,6 +10,7 @@ import {
   获取模拟首次返回,
 } from "../services/learn.service";
 import { 渲染Markdown } from "../utils/markdown-renderer";
+import { 替换正文图片地址, 释放本地图片地址 } from "../utils/authenticated-markdown";
 
 const route = useRoute();
 const router = useRouter();
@@ -18,6 +19,9 @@ const 教程 = ref(null);
 const 详细已展开 = ref(false);
 const 图片地址 = ref({});
 const 模拟返回 = ref(null);
+const 步骤详细HTML = ref("");
+const 问题详细HTML = ref({});
+let 正文图片地址 = [];
 
 const 进度文案 = {
   not_started: "未开始",
@@ -52,6 +56,32 @@ const 相关问题 = computed(() => {
 function 渲染正文(文本) {
   const 内容 = String(文本 || "").trim();
   return 内容 ? 渲染Markdown(内容) : "";
+}
+
+function 释放正文图片() {
+  释放本地图片地址(正文图片地址);
+  正文图片地址 = [];
+}
+
+async function 刷新正文图片() {
+  释放正文图片();
+  const 本地地址 = [];
+  const 步骤结果 = await 替换正文图片地址(
+    渲染正文(当前步骤.value?.detail_md),
+    读取学习图片,
+  );
+  步骤详细HTML.value = 步骤结果.html;
+  本地地址.push(...步骤结果.本地地址);
+
+  const 问题表 = {};
+  for (const 问题 of 相关问题.value) {
+    const 结果 = await 替换正文图片地址(渲染正文(问题.detail_md), 读取学习图片);
+    问题表[问题.faq_key] = 结果.html;
+    本地地址.push(...结果.本地地址);
+  }
+
+  问题详细HTML.value = 问题表;
+  正文图片地址 = 本地地址;
 }
 
 function 释放图片地址() {
@@ -248,9 +278,13 @@ async function 加载模拟返回(步骤) {
 watch(当前步骤, (步骤) => {
   加载图片(步骤);
   加载模拟返回(步骤);
+  刷新正文图片();
 });
 
-onBeforeUnmount(释放图片地址);
+onBeforeUnmount(() => {
+  释放图片地址();
+  释放正文图片();
+});
 </script>
 
 <template>
@@ -296,6 +330,15 @@ onBeforeUnmount(释放图片地址);
         </header>
 
         <p class="learn-summary">{{ 当前步骤.summary }}</p>
+        <el-alert
+          v-if="当前步骤.step_key === 'first-request'"
+          class="learn-key-hint"
+          type="info"
+          :closable="false"
+          show-icon
+          title="先设置环境变量，再执行 curl"
+          description="请先在同一个终端窗口运行 export DEEPSEEK_API_KEY=这里换成你自己的密钥。不要把真实密钥写进教程、截图或发给别人。"
+        />
         <p class="learn-verify">
           核对时间：{{ 当前步骤.verified_at || "尚未核对" }}
         </p>
@@ -318,7 +361,7 @@ onBeforeUnmount(释放图片地址);
           v-if="详细已展开"
           class="learn-detail markdown-body"
           data-testid="step-detail"
-          v-html="渲染正文(当前步骤.detail_md) || '这一步没有补充说明。'"
+          v-html="步骤详细HTML || '这一步没有补充说明。'"
         ></div>
 
         <section v-if="当前步骤.code_text" class="learn-code-wrap">
@@ -373,8 +416,22 @@ onBeforeUnmount(释放图片地址);
             <div
               v-if="问题.detail_md"
               class="learn-faq-detail markdown-body"
-              v-html="渲染正文(问题.detail_md)"
+              v-html="问题详细HTML[问题.faq_key] || ''"
             ></div>
+            <section v-if="问题.code_text" class="learn-code-wrap" data-testid="faq-code">
+              <div class="learn-code-bar">
+                <span>相关命令</span>
+              </div>
+              <el-alert
+                v-if="问题.code_is_placeholder"
+                type="warning"
+                :closable="false"
+                show-icon
+                title="占位示例，请换成你自己的内容后再执行"
+                description="这里不会显示真实密钥。请把占位文字换成你自己的 API Key，并且只放在你自己的电脑上。"
+              />
+              <pre class="learn-code">{{ 问题.code_text }}</pre>
+            </section>
             <div v-if="问题.assets?.length" class="learn-images" data-testid="faq-images">
               <figure v-for="图片 in 问题.assets" :key="图片.id">
                 <img v-if="图片地址[图片.id]" :src="图片地址[图片.id]" :alt="图片.alt_text || '常见问题图片'">
@@ -403,6 +460,11 @@ onBeforeUnmount(释放图片地址);
           </el-button>
         </footer>
       </article>
+      <el-empty
+        v-else
+        class="crud-panel"
+        description="这篇教程还没有已发布的步骤"
+      />
     </section>
 
     <el-empty v-else-if="!加载中" description="没有找到这篇已发布教程" />
@@ -487,6 +549,10 @@ onBeforeUnmount(释放图片地址);
   display: flex;
   justify-content: space-between;
   gap: 16px;
+}
+
+.learn-key-hint {
+  margin: 12px 0;
 }
 
 .learn-summary,

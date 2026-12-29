@@ -1,6 +1,7 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { ElMessage } from "element-plus";
 import {
   ArrowDown,
   Bell,
@@ -19,11 +20,21 @@ import {
   User,
 } from "@element-plus/icons-vue";
 import { useUserStore } from "../stores/user.store";
+import { 修改自己的密码 } from "../services/auth.service";
+import { 最小密码长度, 校验新密码 } from "../utils/password-policy";
 
 const 当前路由 = useRoute();
 const 路由实例 = useRouter();
 const 用户状态仓库 = useUserStore();
 const 侧栏是否折叠 = ref(false);
+const 改密弹窗可见 = ref(false);
+const 改密提交中 = ref(false);
+const 改密表单实例 = ref(null);
+const 改密表单 = reactive({
+  current_password: "",
+  new_password: "",
+  confirm_password: "",
+});
 
 const 是否为认证页面 = computed(() => {
   return ["登录页", "注册页"].includes(当前路由.meta?.title);
@@ -127,7 +138,7 @@ const 导航菜单列表 = computed(() => {
       title: "个人日志",
       icon: Histogram,
       route: "/search-logs",
-      roles: ["admin", "maintainer", "consumer"],
+      roles: ["admin"],
     },
     {
       key: "admin-logs",
@@ -170,6 +181,76 @@ async function 退出登录() {
   用户状态仓库.清空登录状态();
   await 路由实例.push("/login");
 }
+
+function 打开改密弹窗() {
+  改密表单.current_password = "";
+  改密表单.new_password = "";
+  改密表单.confirm_password = "";
+  改密弹窗可见.value = true;
+}
+
+function 校验确认新密码(rule, value, callback) {
+  void rule;
+
+  if (!value) {
+    callback(new Error("请再次输入新密码"));
+    return;
+  }
+
+  if (value !== 改密表单.new_password) {
+    callback(new Error("两次输入的新密码不一致"));
+    return;
+  }
+
+  callback();
+}
+
+const 改密校验规则 = {
+  current_password: [
+    { required: true, message: "请输入当前密码", trigger: "blur" },
+  ],
+  new_password: [
+    {
+      validator(rule, value, callback) {
+        void rule;
+        const 错误 = 校验新密码(value);
+        if (错误) {
+          callback(new Error(错误 === "请输入密码" ? "请输入新密码" : 错误));
+          return;
+        }
+        callback();
+      },
+      trigger: "blur",
+    },
+  ],
+  confirm_password: [
+    { validator: 校验确认新密码, trigger: "blur" },
+  ],
+};
+
+async function 提交改密() {
+  if (!改密表单实例.value || 改密提交中.value) {
+    return;
+  }
+
+  const 校验结果 = await 改密表单实例.value.validate().catch(() => false);
+  if (!校验结果) {
+    return;
+  }
+
+  改密提交中.value = true;
+
+  try {
+    const 结果 = await 修改自己的密码({
+      current_password: 改密表单.current_password,
+      new_password: 改密表单.new_password,
+    });
+    ElMessage.success(结果.message || "密码已修改");
+    改密弹窗可见.value = false;
+  } finally {
+    改密提交中.value = false;
+  }
+}
 </script>
 
 <template>
@@ -184,8 +265,8 @@ async function 退出登录() {
           {{ 侧栏是否折叠 ? "知" : "AI" }}
         </div>
         <div v-if="!侧栏是否折叠" class="crud-logo-copy">
-          <strong>AI知识库系统</strong>
-          <span>知识管理平台</span>
+          <strong>AI API 入门平台</strong>
+          <span>跟着步骤完成第一次调用</span>
         </div>
       </div>
 
@@ -250,6 +331,9 @@ async function 退出登录() {
                   <el-dropdown-item disabled>
                     {{ 当前角色文本 || "未分配角色" }}
                   </el-dropdown-item>
+                  <el-dropdown-item @click="打开改密弹窗">
+                    修改密码
+                  </el-dropdown-item>
                   <el-dropdown-item @click="退出登录">
                     <el-icon class="mr-2">
                       <SwitchButton />
@@ -280,5 +364,48 @@ async function 退出登录() {
         <RouterView />
       </el-main>
     </el-container>
+
+    <el-dialog
+      v-model="改密弹窗可见"
+      title="修改密码"
+      width="480px"
+      destroy-on-close
+    >
+      <el-form
+        ref="改密表单实例"
+        :model="改密表单"
+        :rules="改密校验规则"
+        label-position="top"
+      >
+        <el-form-item label="当前密码" prop="current_password">
+          <el-input
+            v-model="改密表单.current_password"
+            type="password"
+            show-password
+            placeholder="请输入当前密码"
+          />
+        </el-form-item>
+        <el-form-item label="新密码" prop="new_password">
+          <el-input
+            v-model="改密表单.new_password"
+            type="password"
+            show-password
+            :placeholder="`至少 ${最小密码长度} 位`"
+          />
+        </el-form-item>
+        <el-form-item label="确认新密码" prop="confirm_password">
+          <el-input
+            v-model="改密表单.confirm_password"
+            type="password"
+            show-password
+            placeholder="请再次输入新密码"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="改密弹窗可见 = false">取消</el-button>
+        <el-button type="primary" :loading="改密提交中" @click="提交改密">保存新密码</el-button>
+      </template>
+    </el-dialog>
   </el-container>
 </template>

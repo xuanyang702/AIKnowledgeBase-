@@ -48,7 +48,7 @@ const 步骤列表 = [
     step_key: "first-request",
     sort_order: 5,
     title: "发送第一次请求",
-    summary: "在终端里用 curl 调用 DeepSeek 的对话接口。下面的命令来自官方首次调用示例，执行前要先设置环境变量 DEEPSEEK_API_KEY。",
+    summary: "在终端里用 curl 调用 DeepSeek 的对话接口。请先执行下面的 export 命令设置环境变量 DEEPSEEK_API_KEY，再执行 curl。不要把真实密钥写进命令。",
     detail_md: `这条命令抄自 DeepSeek 官方文档《Your First API Call》。核对日期是 2026-12-09，来源地址是 https://api-docs.deepseek.com/ 。
 
 在执行 curl 之前，先在同一个终端窗口设置环境变量。下面这一行是 macOS 终端的设置方法，不是接口参数：
@@ -63,7 +63,8 @@ export DEEPSEEK_API_KEY="这里换成你自己的密钥"
 - 请求 JSON 字段：model、messages、thinking、reasoning_effort、stream。示例里 thinking.type 是 enabled，reasoning_effort 是 high，stream 是 false
 
 调用可能产生费用，以你在 DeepSeek 平台上看到的规则为准。`,
-    code_text: `curl https://api.deepseek.com/chat/completions \\
+    code_text: `export DEEPSEEK_API_KEY="这里换成你自己的密钥"
+curl https://api.deepseek.com/chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer \${DEEPSEEK_API_KEY}" \\
   -d '{
@@ -292,12 +293,67 @@ async function 移除本地备忘(数据库) {
   );
 }
 
+const 旧占位首次请求 = {
+  summary: "在终端里用 curl 把问题发给 DeepSeek。下面的命令是占位示例，地址、模型名和 JSON 字段都还没有对照当前官方文档核对，不能当成官方参数使用。",
+  detail_md: "先把你的 API Key 放进当前终端的环境变量，再执行命令。请打开 DeepSeek 官方 API 文档，用文档里的接口地址、模型名和请求字段替换占位内容，然后在你自己的 Mac 上执行。调用可能产生费用。不要把真实密钥发到这个网站。",
+  code_text: `# 占位示例：不是已核对的官方命令。
+# 请用 DeepSeek 官方文档中的地址、模型名和请求字段替换后再执行。
+export DEEPSEEK_API_KEY="这里换成你自己的密钥"
+curl "https://请替换为官方文档中的接口地址" \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer \${DEEPSEEK_API_KEY}" \\
+  -d '{"请替换":"为官方文档中的请求字段"}'`,
+};
+
+const 仅含curl的官方首次请求 = {
+  summary: "在终端里用 curl 调用 DeepSeek 的对话接口。下面的命令来自官方首次调用示例，执行前要先设置环境变量 DEEPSEEK_API_KEY。",
+  detail_md: `这条命令抄自 DeepSeek 官方文档《Your First API Call》。核对日期是 2026-12-09，来源地址是 https://api-docs.deepseek.com/ 。
+
+在执行 curl 之前，先在同一个终端窗口设置环境变量。下面这一行是 macOS 终端的设置方法，不是接口参数：
+export DEEPSEEK_API_KEY="这里换成你自己的密钥"
+
+\${DEEPSEEK_API_KEY} 不是密钥本身，而是这个环境变量的名字。curl 执行时，终端会把它换成你刚才放进去的密钥。官方示例用的就是这种写法。不要把真实密钥写进命令文本、截图或这个网站。
+
+这次核对到的官方内容：
+- 接口地址：https://api.deepseek.com/chat/completions
+- 鉴权：请求头 Authorization，值为 Bearer 加上你的密钥
+- 模型名：deepseek-flash。同一页还列出 deepseek-v4-pro，首次调用示例使用 deepseek-flash
+- 请求 JSON 字段：model、messages、thinking、reasoning_effort、stream。示例里 thinking.type 是 enabled，reasoning_effort 是 high，stream 是 false
+
+调用可能产生费用，以你在 DeepSeek 平台上看到的规则为准。`,
+  code_text: `curl https://api.deepseek.com/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer \${DEEPSEEK_API_KEY}" \\
+  -d '{
+        "model": "deepseek-flash",
+        "messages": [
+          {"role": "system", "content": "You are a helpful assistant."},
+          {"role": "user", "content": "Hello!"}
+        ],
+        "thinking": {"type": "enabled"},
+        "reasoning_effort": "high",
+        "stream": false
+      }'`,
+};
+
+const 种子教程简介 = "跟着步骤在 Mac 的终端里用 curl 发出第一次请求。首次请求命令已对照 DeepSeek 官方文档核对。";
+
+function 步骤仍是已知种子(当前步骤, 最新步骤) {
+  const 候选 = [旧占位首次请求, 仅含curl的官方首次请求, 最新步骤];
+
+  return 候选.some((种子) => {
+    return 当前步骤.summary === 种子.summary
+      && 当前步骤.detail_md === 种子.detail_md
+      && 当前步骤.code_text === 种子.code_text;
+  });
+}
+
 async function 同步核对后的首次请求(数据库, 教程编号, 资料编号, 操作人) {
   const 步骤 = 步骤列表.find((项目) => 项目.step_key === "first-request");
   const 问题 = 常见问题列表.find((项目) => 项目.faq_key === "no-output");
   const 当前步骤 = await 查询单条(
     数据库,
-    `SELECT id, code_text, source_document_id, source_url, verified_at
+    `SELECT id, summary, detail_md, code_text, source_document_id, source_url, verified_at
      FROM tutorial_steps
      WHERE tutorial_id = ? AND step_key = ?`,
     [教程编号, "first-request"],
@@ -307,12 +363,19 @@ async function 同步核对后的首次请求(数据库, 教程编号, 资料编
     return;
   }
 
-  if (
-    当前步骤.code_text === 步骤.code_text
+  const 已是最新种子 = 当前步骤.summary === 步骤.summary
+    && 当前步骤.detail_md === 步骤.detail_md
+    && 当前步骤.code_text === 步骤.code_text
     && 当前步骤.source_document_id === 资料编号
     && 当前步骤.source_url === 官方来源地址
-    && 当前步骤.verified_at === 官方核对日期
-  ) {
+    && 当前步骤.verified_at === 官方核对日期;
+
+  if (已是最新种子) {
+    return;
+  }
+
+  // 管理员改过简述、详细说明或命令后，再次初始化不能覆盖回去。
+  if (!步骤仍是已知种子(当前步骤, 步骤)) {
     return;
   }
 
@@ -335,24 +398,41 @@ async function 同步核对后的首次请求(数据库, 教程编号, 资料编
       当前步骤.id,
     ],
   );
-  await 执行语句(
+
+  const 当前教程 = await 查询单条(
     数据库,
-    "UPDATE tutorials SET summary = ?, updated_at = ? WHERE id = ?",
-    [
-      "跟着步骤在 Mac 的终端里用 curl 发出第一次请求。首次请求命令已对照 DeepSeek 官方文档核对。",
-      时间,
-      教程编号,
-    ],
+    "SELECT summary FROM tutorials WHERE id = ?",
+    [教程编号],
   );
 
-  if (问题) {
+  if (当前教程?.summary === 种子教程简介 || 当前教程?.summary === "跟着步骤在 Mac 的终端里用 curl 发出第一次请求。") {
     await 执行语句(
       数据库,
-      `UPDATE faqs
-       SET summary = ?, detail_md = ?, code_is_placeholder = 0, source_document_id = ?, verified_at = ?, updated_at = ?
-       WHERE faq_key = ?`,
-      [问题.summary, 问题.detail_md, 资料编号, 官方核对日期, 时间, 问题.faq_key],
+      "UPDATE tutorials SET summary = ?, updated_at = ? WHERE id = ?",
+      [种子教程简介, 时间, 教程编号],
     );
+  }
+
+  if (问题) {
+    const 当前问题 = await 查询单条(
+      数据库,
+      "SELECT summary, detail_md FROM faqs WHERE faq_key = ?",
+      [问题.faq_key],
+    );
+
+    if (
+      当前问题
+      && 当前问题.summary === 问题.summary
+      && 当前问题.detail_md === 问题.detail_md
+    ) {
+      await 执行语句(
+        数据库,
+        `UPDATE faqs
+         SET summary = ?, detail_md = ?, code_is_placeholder = 0, source_document_id = ?, verified_at = ?, updated_at = ?
+         WHERE faq_key = ?`,
+        [问题.summary, 问题.detail_md, 资料编号, 官方核对日期, 时间, 问题.faq_key],
+      );
+    }
   }
 
   await 执行语句(

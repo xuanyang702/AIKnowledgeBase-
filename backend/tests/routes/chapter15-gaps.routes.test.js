@@ -87,7 +87,7 @@ async function 注册并登录(server, { username, roleKey }) {
     pathName: "/api/users/register",
     body: {
       username,
-      password: "123456",
+      password: "12345678",
       display_name: username,
     },
   });
@@ -116,7 +116,7 @@ async function 注册并登录(server, { username, roleKey }) {
   const 登录结果 = await 发送请求(server, {
     method: "POST",
     pathName: "/api/users/login",
-    body: { username, password: "123456" },
+    body: { username, password: "12345678" },
   });
 
   return {
@@ -203,7 +203,7 @@ test("重新登录后进度仍在，上次位置仍是已发布步骤，并且�
     const 再次登录 = await 发送请求(server, {
       method: "POST",
       pathName: "/api/users/login",
-      body: { username: "gap-learner", password: "123456" },
+      body: { username: "gap-learner", password: "12345678" },
     });
     const 新令牌 = 再次登录.body.data.token;
     assert.equal(再次登录.status, 200);

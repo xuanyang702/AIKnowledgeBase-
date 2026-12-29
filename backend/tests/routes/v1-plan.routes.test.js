@@ -116,7 +116,7 @@ async function 注册并登录(server, { username, roleKey }) {
   await 发送请求(server, {
     method: "POST",
     pathName: "/api/users/register",
-    body: { username, password: "123456", display_name: username },
+    body: { username, password: "12345678", display_name: username },
   });
   if (roleKey && roleKey !== "consumer") {
     const 数据库 = await 获取数据库实例();
@@ -137,7 +137,7 @@ async function 注册并登录(server, { username, roleKey }) {
   const 登录 = await 发送请求(server, {
     method: "POST",
     pathName: "/api/users/login",
-    body: { username, password: "123456" },
+    body: { username, password: "12345678" },
   });
   return { token: 登录.body.data.token, userId: 登录.body.data.user.id };
 }

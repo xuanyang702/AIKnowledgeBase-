@@ -410,6 +410,20 @@ async function 变更内容状态(种类, 编号, 动作, 操作人, 备注) {
     const 新状态 = 计算下一状态(当前.status, 动作);
     const 时间 = 当前时间();
 
+    if (种类 === "tutorial" && 新状态 === "published") {
+      const 已发布步骤 = await 查询单条(
+        数据库,
+        `SELECT COUNT(*) AS total
+         FROM tutorial_steps
+         WHERE tutorial_id = ? AND status = 'published'`,
+        [编号],
+      );
+
+      if (!已发布步骤 || Number(已发布步骤.total) === 0) {
+        throw 业务错误("发布教程前至少需要一个已发布步骤");
+      }
+    }
+
     if (种类 === "step") {
       await 执行语句(
         数据库,

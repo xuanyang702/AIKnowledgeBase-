@@ -119,7 +119,7 @@ async function 注册并登录(server, { username, displayName, roleKey }) {
     pathName: "/api/users/register",
     body: {
       username,
-      password: "123456",
+      password: "12345678",
       display_name: displayName,
     },
   });
@@ -148,7 +148,7 @@ async function 注册并登录(server, { username, displayName, roleKey }) {
   const 登录结果 = await 发送请求(server, {
     method: "POST",
     pathName: "/api/users/login",
-    body: { username, password: "123456" },
+    body: { username, password: "12345678" },
   });
 
   return 登录结果.body.data.token;
@@ -194,6 +194,22 @@ test("管理员可以给常见问题上传图片，未发布图片和非法文�
       },
     });
     const 教程编号 = 教程.body.data.id;
+    const 配图步骤 = await 发送请求(server, {
+      method: "POST",
+      pathName: `/api/admin/tutorials/${教程编号}/steps`,
+      token: 管理员令牌,
+      body: {
+        step_key: "faq-asset-step",
+        sort_order: 1,
+        title: "配图步骤",
+        summary: "用来挂上已发布步骤",
+      },
+    });
+    await 发送请求(server, {
+      method: "POST",
+      pathName: `/api/admin/steps/${配图步骤.body.data.id}/publish`,
+      token: 管理员令牌,
+    });
     const 问题 = await 发送请求(server, {
       method: "POST",
       pathName: "/api/admin/faqs",

@@ -3,6 +3,7 @@ import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { 注册请求 } from "../services/auth.service";
+import { 最小密码长度, 校验新密码 } from "../utils/password-policy";
 
 const router = useRouter();
 const 表单实例 = ref(null);
@@ -44,8 +45,15 @@ const 表单校验规则 = {
   ],
   password: [
     {
-      required: true,
-      message: "请输入密码",
+      validator(rule, value, callback) {
+        void rule;
+        const 错误 = 校验新密码(value);
+        if (错误) {
+          callback(new Error(错误));
+          return;
+        }
+        callback();
+      },
       trigger: "blur",
     },
   ],
@@ -96,13 +104,13 @@ async function 执行注册() {
       <div class="crud-panel overflow-hidden px-8 py-8 sm:px-10">
         <div class="mb-8 text-center">
           <p class="text-sm font-medium tracking-[0.18em] text-[#6b86aa]">
-            AI 知识库
+            AI API 入门平台
           </p>
           <h1 class="mt-3 text-[2rem] font-semibold text-[#1f3b63]">
             注册账号
           </h1>
           <p class="mt-3 text-sm leading-7 text-[#6f88aa]">
-            创建新账号后即可进入知识库系统。
+            创建新账号后即可进入学习首页，按步骤完成第一次 API 调用。
           </p>
         </div>
 
@@ -126,7 +134,7 @@ async function 执行注册() {
               v-model="表单数据.password"
               type="password"
               show-password
-              placeholder="请输入密码"
+              :placeholder="`至少 ${最小密码长度} 位`"
             />
           </el-form-item>
 

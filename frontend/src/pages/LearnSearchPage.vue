@@ -41,13 +41,19 @@ async function 执行搜索() {
   }
 }
 
+function 可以打开结果(结果) {
+  return Boolean(结果?.tutorial_key);
+}
+
 function 打开结果(结果) {
-  if (结果.content_type === "tutorial_step" && 结果.tutorial_key && 结果.step_key) {
-    router.push({
-      path: `/learn/tutorials/${结果.tutorial_key}`,
-      query: { step: 结果.step_key },
-    });
+  if (!可以打开结果(结果)) {
+    return;
   }
+
+  router.push({
+    path: `/learn/tutorials/${结果.tutorial_key}`,
+    query: 结果.step_key ? { step: 结果.step_key } : {},
+  });
 }
 </script>
 
@@ -94,12 +100,12 @@ function 打开结果(结果) {
         <h3>{{ 结果.title }}</h3>
         <p>{{ 结果.excerpt || "没有摘要" }}</p>
         <el-button
-          v-if="结果.content_type === 'tutorial_step'"
+          v-if="可以打开结果(结果)"
           text
           type="primary"
           @click="打开结果(结果)"
         >
-          打开这一步
+          {{ 结果.content_type === "faq" ? "打开所在步骤" : "打开这一步" }}
         </el-button>
       </article>
 
